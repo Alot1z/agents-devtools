@@ -104,11 +104,11 @@ describe('pathDecoder', () => {
 
     it('should prefer cwdHint over lossy decode for dashed project names', () => {
       // Without cwdHint, dashes are decoded as slashes (lossy)
-      expect(extractProjectName('-Users-name-claude-devtools')).toBe('devtools');
+      expect(extractProjectName('-Users-name-agents-devtools')).toBe('devtools');
       // With cwdHint, the actual project name is preserved
       expect(
-        extractProjectName('-Users-name-claude-devtools', '/Users/name/claude-devtools')
-      ).toBe('claude-devtools');
+        extractProjectName('-Users-name-agents-devtools', '/Users/name/agents-devtools')
+      ).toBe('agents-devtools');
     });
 
     it('should fall back to decoded name when cwdHint is undefined', () => {

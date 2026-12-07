@@ -2,7 +2,7 @@
  * NotificationManager service - Manages native macOS notifications and error history.
  *
  * Responsibilities:
- * - Store error history at ~/.claude/claude-devtools-notifications.json (max 100 entries)
+ * - Store error history at ~/.claude/agents-devtools-notifications.json (max 100 entries)
  * - Show native macOS notifications using Electron's Notification API
  * - Implement throttling (5 seconds per unique error hash)
  * - Respect config.notifications.enabled and snoozedUntil
@@ -77,7 +77,13 @@ const MAX_NOTIFICATIONS = 100;
 const THROTTLE_MS = 5000;
 
 /** Path to notifications storage file */
-const NOTIFICATIONS_PATH = path.join(os.homedir(), '.claude', 'claude-devtools-notifications.json');
+const NOTIFICATIONS_PATH = path.join(os.homedir(), '.claude', 'agents-devtools-notifications.json');
+/** Earlier fork/upstream notification history remains readable after the rename. */
+const LEGACY_NOTIFICATIONS_PATH = path.join(
+  os.homedir(),
+  '.claude',
+  'claude-devtools-notifications.json'
+);
 
 // =============================================================================
 // NotificationManager Class
@@ -161,16 +167,24 @@ export class NotificationManager extends EventEmitter {
    */
   private loadNotifications(): void {
     try {
-      if (fs.existsSync(NOTIFICATIONS_PATH)) {
-        const data = fs.readFileSync(NOTIFICATIONS_PATH, 'utf8');
-        const parsed = JSON.parse(data) as unknown;
+      let sourcePath = NOTIFICATIONS_PATH;
+      if (!fs.existsSync(sourcePath) && fs.existsSync(LEGACY_NOTIFICATIONS_PATH)) {
+        sourcePath = LEGACY_NOTIFICATIONS_PATH;
+      }
+      if (!fs.existsSync(sourcePath)) {
+        return;
+      }
+      const data = fs.readFileSync(sourcePath, 'utf8');
+      const parsed = JSON.parse(data) as unknown;
 
-        if (Array.isArray(parsed)) {
-          this.notifications = parsed as StoredNotification[];
-        } else {
-          logger.warn('Invalid notifications file format, starting fresh');
-          this.notifications = [];
+      if (Array.isArray(parsed)) {
+        this.notifications = parsed as StoredNotification[];
+        if (sourcePath !== NOTIFICATIONS_PATH) {
+          this.saveNotifications();
         }
+      } else {
+        logger.warn('Invalid notifications file format, starting fresh');
+        this.notifications = [];
       }
     } catch (error) {
       logger.error('Error loading notifications:', error);
@@ -386,7 +400,7 @@ export class NotificationManager extends EventEmitter {
     const config = this.configManager.getConfig();
 
     const notification = new Notification({
-      title: 'Claude Code Error',
+      title: 'Agent session error',
       subtitle: error.context.projectName,
       body: error.message.slice(0, 200),
       sound: config.notifications.soundEnabled ? 'default' : undefined,

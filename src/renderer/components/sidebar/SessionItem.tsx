@@ -8,6 +8,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useStore } from '@renderer/store';
+import { harnessLabel } from '@renderer/utils/harnessLabel';
 import { formatTokensCompact } from '@shared/utils/tokenFormatting';
 import { formatDistanceToNowStrict } from 'date-fns';
 import { EyeOff, MessageSquare, Pin } from 'lucide-react';
@@ -290,6 +291,18 @@ export const SessionItem = React.memo(function SessionItem({
               new Date(Math.max(session.updatedAt ?? session.createdAt, session.createdAt))
             )}
           </span>
+          {harnessLabel(session.harness) && (
+            <>
+              <span style={{ opacity: 0.5 }}>·</span>
+              <span
+                className="rounded px-1 text-[9px]"
+                style={{ backgroundColor: 'var(--color-surface-raised)' }}
+                title={session.harness ? `Harness: ${session.harness}` : undefined}
+              >
+                {harnessLabel(session.harness)}
+              </span>
+            </>
+          )}
           {session.contextConsumption != null && session.contextConsumption > 0 && (
             <>
               <span style={{ opacity: 0.5 }}>·</span>

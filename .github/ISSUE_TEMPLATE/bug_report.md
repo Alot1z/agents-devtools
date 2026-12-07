@@ -23,10 +23,11 @@ A clear and concise description of what you expected to happen.
 **Screenshots**
 If applicable, add screenshots to help explain your problem.
 
-**Desktop (please complete the following information):**
- - OS: [e.g. iOS]
- - Browser [e.g. chrome, safari]
- - Version [e.g. 22]
+**Environment (please complete the following information):**
+ - OS: [e.g. macOS 15, Windows 11, Ubuntu 24.04]
+ - Install: [desktop build / source / Docker]
+ - App version or commit: [e.g. 0.5.0 or abc1234]
+ - Harness: [Claude Code / Freebuff / CoS / Codex / JSONL / other]
 
 **Additional context**
 Add any other context about the problem here.

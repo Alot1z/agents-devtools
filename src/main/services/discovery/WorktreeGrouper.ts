@@ -73,7 +73,9 @@ export class WorktreeGrouper {
     const projectFilteredSessions = new Map<string, string[]>();
     // Fast-first default for both local and SSH: avoid full-file scans during dashboard load.
     // Can be re-enabled for strict parity debugging.
-    const shouldFilterNoise = process.env.CLAUDE_DEVTOOLS_STRICT_SESSION_FILTER === '1';
+    const shouldFilterNoise =
+      (process.env.AGENTS_DEVTOOLS_STRICT_SESSION_FILTER ??
+        process.env.CLAUDE_DEVTOOLS_STRICT_SESSION_FILTER) === '1';
     await Promise.all(
       projects.map(async (project) => {
         const baseDir = extractBaseDir(project.id);
@@ -115,8 +117,12 @@ export class WorktreeGrouper {
       const identity = projectIdentities.get(project.id) ?? null;
       const branch = projectBranches.get(project.id) ?? null;
 
-      // Use repository ID if available, otherwise use project ID (for non-git projects)
-      const groupId = identity?.id ?? project.id;
+      // Store-backed harness projects are kept apart from Claude worktrees of
+      // the same repository: their session stores are independent, and merging
+      // would show duplicate worktree entries for one repo.
+      const groupId = project.harness
+        ? `harness:${project.harness}:${project.id}`
+        : (identity?.id ?? project.id);
 
       if (!repoGroups.has(groupId)) {
         repoGroups.set(groupId, {
@@ -160,6 +166,7 @@ export class WorktreeGrouper {
           sessions: filteredSessions,
           createdAt: project.createdAt,
           mostRecentSession: project.mostRecentSession,
+          ...(project.harness ? { harness: project.harness } : {}),
         };
       }));
 

@@ -32,6 +32,18 @@ describe('ipc guards', () => {
     expect(result.valid).toBe(false);
   });
 
+  it('accepts store-backed harness project IDs', () => {
+    expect(validateProjectId('agents-devtools-3e6c2876-ed4d-4273-9a2b-8e16d323f8de').valid).toBe(
+      true
+    );
+    expect(validateProjectId('codex-0123456789abcdef').valid).toBe(true);
+  });
+
+  it('rejects harness project IDs with path separators or traversal', () => {
+    expect(validateProjectId('freebuff/../../etc').valid).toBe(false);
+    expect(validateProjectId('..').valid).toBe(false);
+  });
+
   it('accepts valid session IDs', () => {
     const result = validateSessionId('abc123-session_id');
     expect(result.valid).toBe(true);

@@ -12,6 +12,7 @@
  */
 
 import { ChunkBuilder } from '@main/services/analysis/ChunkBuilder';
+import { HarnessAggregator } from '@main/services/discovery/HarnessAggregator';
 import { MemoryReader } from '@main/services/discovery/MemoryReader';
 import { ProjectScanner } from '@main/services/discovery/ProjectScanner';
 import { SubagentResolver } from '@main/services/discovery/SubagentResolver';
@@ -23,6 +24,7 @@ import {
 } from '@shared/constants';
 import { createLogger } from '@shared/utils/logger';
 
+import { ConfigManager } from './ConfigManager';
 import { DataCache } from './DataCache';
 import { FileWatcher } from './FileWatcher';
 
@@ -76,6 +78,8 @@ export class ServiceContext {
   readonly chunkBuilder: ChunkBuilder;
   readonly dataCache: DataCache;
   readonly fileWatcher: FileWatcher;
+  /** Store-backed harnesses (local context only; null over SSH) */
+  readonly harnessAggregator: HarnessAggregator | null;
 
   private cleanupInterval: NodeJS.Timeout | null = null;
   private disposed = false;
@@ -90,11 +94,22 @@ export class ServiceContext {
     // Create services in dependency order
     const disableCache = process.env.CLAUDE_CONTEXT_DISABLE_CACHE === '1';
 
+    // 0. HarnessAggregator - store-backed harnesses read local databases/trees.
+    //    Over SSH only the remote ~/.claude tree is reachable, so adapters are
+    //    local-context only.
+    this.harnessAggregator =
+      config.type === 'local'
+        ? new HarnessAggregator({
+            getConfig: () => ConfigManager.getInstance().getConfig().harnesses,
+          })
+        : null;
+
     // 1. ProjectScanner - no dependencies (uses fsProvider directly)
     this.projectScanner = new ProjectScanner(
       config.projectsDir,
       config.todosDir,
-      config.fsProvider
+      config.fsProvider,
+      this.harnessAggregator ?? undefined
     );
 
     // 1b. MemoryReader - reads ~/.claude/projects/<id>/memory/
@@ -120,6 +135,9 @@ export class ServiceContext {
       config.fsProvider
     );
     this.fileWatcher.setProjectScanner(this.projectScanner);
+    if (this.harnessAggregator) {
+      this.fileWatcher.setHarnessAggregator(this.harnessAggregator);
+    }
 
     logger.info(`ServiceContext created: ${config.id}`);
   }
@@ -182,6 +200,9 @@ export class ServiceContext {
 
     // Dispose DataCache
     this.dataCache.dispose();
+
+    // Dispose harness stores
+    this.harnessAggregator?.dispose();
 
     // Clear cleanup interval
     if (this.cleanupInterval) {

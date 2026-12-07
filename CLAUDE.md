@@ -1,6 +1,6 @@
-# claude-devtools
+# agents-devtools
 
-Electron app that visualizes Claude Code session execution
+Local-first Electron app that visualizes coding-agent session execution across Claude Code, Freebuff / CoS, Codex CLI and JSON/JSONL exports.
 
 ## Tech Stack
 Electron 28.x, React 18.x, TypeScript 5.x, Tailwind CSS 3.x, Zustand 4.x
@@ -31,10 +31,20 @@ Use path aliases for imports:
 - `@preload/*` → `src/preload/*`
 
 ## Data Sources
-~/.claude/projects/{encoded-path}/*.jsonl - Session files
+~/.claude/projects/{encoded-path}/*.jsonl - Claude Code session files
 ~/.claude/todos/{sessionId}.json - Todo data
+~/.config/freebuff-desktop/projects/*/desktop-v2.db - Freebuff / CoS threads
+~/.codex/sessions/**/rollout-*.jsonl - Codex CLI rollouts
+Configured JSON/JSONL folders - Generic profiles or Claude-shaped exports
 
 Path encoding: `/Users/name/project` → `-Users-name-project`
+
+## Harness Architecture
+- `src/main/harness/` owns adapter identity, discovery, stores and tool normalization.
+- `src/main/services/discovery/HarnessAggregator.ts` routes projects, sessions, search and descriptors across stores.
+- `src/main/harness/detection.ts` probes installed harnesses that have no verified reader; these stay detection-only.
+- Settings → Harnesses rows are driven by the registry; never edit Claude session data from an adapter.
+- Read `HARNESS-ADAPTERS.md` and `docs/HARNESS-MATRIX.md` before changing an adapter.
 
 ## Critical Concepts
 
@@ -54,6 +64,7 @@ Each chunk has: timestamp, duration, metrics (tokens, cost, tools)
 ### Task/Subagent Filtering
 Task tool_use blocks are filtered when subagent exists
 Keep orphaned Task calls (no matching subagent) for visibility.
+Single-agent `spawn_agents` calls normalize to a Task card while retaining the original tool name and input for diagnostics.
 
 ### Agent Teams
 Claude Code's "Orchestrate Teams" feature: multiple sessions coordinate as a team.

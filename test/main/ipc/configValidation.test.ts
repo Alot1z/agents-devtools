@@ -1,7 +1,134 @@
-import { describe, expect, it } from 'vitest';
+import * as os from 'os';
 import * as path from 'path';
 
+import { describe, expect, it } from 'vitest';
+
 import { validateConfigUpdatePayload } from '../../../src/main/ipc/configValidation';
+
+describe('harness profile field maps', () => {
+  const root = path.join(os.tmpdir(), 'export-root');
+
+  it('accepts a declarative JSONL profile and preserves its field map', () => {
+    const result = validateConfigUpdatePayload('harnesses', {
+      profiles: [
+        {
+          id: 'acme',
+          name: 'Acme',
+          rootPath: root,
+          format: 'jsonl',
+          sessionGrouping: 'field',
+          fieldMap: {
+            projectId: 'meta.project',
+            sessionId: 'meta.thread',
+            timestamp: 'ts',
+            role: 'speaker',
+            text: 'message.text',
+            toolName: 'tool.name',
+            toolInput: 'tool.input',
+            toolOutput: 'tool.output',
+            roleMap: { human: 'user', agent: 'assistant' },
+          },
+        },
+      ],
+    });
+
+    expect(result.valid).toBe(true);
+    if (result.valid) {
+      expect(result.data.profiles?.[0]).toMatchObject({
+        id: 'acme',
+        format: 'jsonl',
+        sessionGrouping: 'field',
+        fieldMap: {
+          projectId: 'meta.project',
+          sessionId: 'meta.thread',
+          text: 'message.text',
+          roleMap: { human: 'user', agent: 'assistant' },
+        },
+      });
+    }
+  });
+
+  it('accepts a JSON profile with a records path', () => {
+    const result = validateConfigUpdatePayload('harnesses', {
+      profiles: [
+        {
+          id: 'single',
+          name: 'Single JSON',
+          rootPath: root,
+          format: 'json',
+          recordsPath: 'turns',
+          fieldMap: { role: 'author', text: 'body' },
+        },
+      ],
+    });
+    expect(result.valid).toBe(true);
+  });
+
+  it('rejects custom formats without a field map', () => {
+    const result = validateConfigUpdatePayload('harnesses', {
+      profiles: [{ id: 'empty', name: 'Empty', rootPath: root, format: 'jsonl' }],
+    });
+    expect(result.valid).toBe(false);
+    if (!result.valid) {
+      expect(result.error).toContain('fieldMap');
+    }
+  });
+
+  it('rejects a JSON profile without a records path', () => {
+    const result = validateConfigUpdatePayload('harnesses', {
+      profiles: [
+        {
+          id: 'no-path',
+          name: 'No path',
+          rootPath: root,
+          format: 'json',
+          fieldMap: { role: 'author', text: 'body' },
+        },
+      ],
+    });
+    expect(result.valid).toBe(false);
+    if (!result.valid) {
+      expect(result.error).toContain('recordsPath');
+    }
+  });
+
+  it('rejects claude format combined with a field map', () => {
+    const result = validateConfigUpdatePayload('harnesses', {
+      profiles: [
+        {
+          id: 'contradiction',
+          name: 'Contradiction',
+          rootPath: root,
+          format: 'claude',
+          fieldMap: { role: 'author', text: 'body' },
+        },
+      ],
+    });
+    expect(result.valid).toBe(false);
+    if (!result.valid) {
+      expect(result.error).toContain('cannot use a fieldMap');
+    }
+  });
+
+  it('rejects field grouping without a session id path', () => {
+    const result = validateConfigUpdatePayload('harnesses', {
+      profiles: [
+        {
+          id: 'no-session',
+          name: 'No session',
+          rootPath: root,
+          format: 'jsonl',
+          sessionGrouping: 'field',
+          fieldMap: { role: 'author', text: 'body' },
+        },
+      ],
+    });
+    expect(result.valid).toBe(false);
+    if (!result.valid) {
+      expect(result.error).toContain('sessionId');
+    }
+  });
+});
 
 describe('configValidation', () => {
   it('accepts valid general updates', () => {

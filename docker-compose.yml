@@ -1,5 +1,5 @@
 # =============================================================================
-# claude-devtools — Docker Compose
+# agents-devtools — Docker Compose
 #
 # Quick start:
 #   docker compose up
@@ -13,7 +13,7 @@
 # =============================================================================
 
 services:
-  claude-devtools:
+  agents-devtools:
     build: .
     ports:
       - "${PORT:-3456}:3456"

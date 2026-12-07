@@ -1,5 +1,5 @@
 /**
- * Main process entry point for claude-devtools.
+ * Main process entry point for agents-devtools.
  *
  * Responsibilities:
  * - Initialize Electron app and main window
@@ -9,6 +9,7 @@
  * - Manage application lifecycle
  */
 
+import { harnessRegistry } from '@main/harness';
 import {
   DEFAULT_WINDOW_HEIGHT,
   DEFAULT_WINDOW_WIDTH,
@@ -23,7 +24,6 @@ import { totalmem } from 'os';
 import { join } from 'path';
 
 import { initializeIpcHandlers, removeIpcHandlers } from './ipc/handlers';
-import { getProjectsBasePath, getTodosBasePath } from './utils/pathDecoder';
 
 // Dynamic renderer heap limit — proportional to system RAM so low-end devices
 // are not starved.  50% of total RAM, clamped to [2 GB, 4 GB].
@@ -31,6 +31,12 @@ import { getProjectsBasePath, getTodosBasePath } from './utils/pathDecoder';
 const totalMB = Math.floor(totalmem() / (1024 * 1024));
 const heapMB = Math.min(4096, Math.max(2048, Math.floor(totalMB * 0.5)));
 app.commandLine.appendSwitch('js-flags', `--max-old-space-size=${heapMB}`);
+
+// Keep the OS-facing application name aligned with the package/product name.
+app.setName('agents-devtools');
+if (process.platform === 'win32') {
+  app.setAppUserModelId('io.github.alot1z.agentsdevtools');
+}
 
 // Window icon path for non-mac platforms.
 const getWindowIconPath = (): string | undefined => {
@@ -205,8 +211,7 @@ function reconfigureLocalContextForClaudeRoot(): void {
     }
 
     const wasLocalActive = contextRegistry.getActiveContextId() === 'local';
-    const projectsDir = getProjectsBasePath();
-    const todosDir = getTodosBasePath();
+    const { projectsDir, todosDir } = harnessRegistry.sessionSource('claude');
 
     logger.info(`Reconfiguring local context: projectsDir=${projectsDir}, todosDir=${todosDir}`);
 
@@ -253,8 +258,8 @@ function initializeServices(): void {
   // Create ServiceContextRegistry
   contextRegistry = new ServiceContextRegistry();
 
-  const localProjectsDir = getProjectsBasePath();
-  const localTodosDir = getTodosBasePath();
+  const { projectsDir: localProjectsDir, todosDir: localTodosDir } =
+    harnessRegistry.sessionSource('claude');
 
   // Create local context
   const localContext = new ServiceContext({
@@ -290,6 +295,16 @@ function initializeServices(): void {
     full: onContextSwitched,
     onClaudeRootPathUpdated: (_claudeRootPath: string | null) => {
       reconfigureLocalContextForClaudeRoot();
+    },
+    onHarnessConfigUpdated: () => {
+      // Invalidate every context, not only the active one: a later mode switch
+      // must not resurrect stores built from the previous configuration.
+      for (const contextInfo of contextRegistry.list()) {
+        const context = contextRegistry.get(contextInfo.id);
+        context?.harnessAggregator?.invalidate();
+        context?.projectScanner.invalidateHarnessCaches();
+        context?.fileWatcher.resetHarnessTokens();
+      }
     },
   });
 
@@ -458,7 +473,7 @@ function createWindow(): void {
     backgroundColor: '#1a1a1a',
     ...(useNativeTitleBar ? {} : { titleBarStyle: 'hidden' as const }),
     ...(isMac && { trafficLightPosition: getTrafficLightPositionForZoom(1) }),
-    title: 'claude-devtools',
+    title: 'agents-devtools',
   });
 
   // Load the renderer

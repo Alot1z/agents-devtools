@@ -9,6 +9,12 @@
 import { isValidProjectId } from '@main/utils/pathDecoder';
 
 const SESSION_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/;
+/**
+ * Store-backed harness project ids (Freebuff DB directory names, Codex hashes,
+ * JSONL profile ids). Single safe segment, no separators, so a project id can
+ * never walk outside its harness root.
+ */
+const HARNESS_PROJECT_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,199}$/;
 const SUBAGENT_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/;
 const NOTIFICATION_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/;
 const TRIGGER_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/;
@@ -50,8 +56,11 @@ export function validateProjectId(projectId: unknown): ValidationResult<string> 
     return basic;
   }
 
-  if (!isValidProjectId(basic.value!)) {
-    return { valid: false, error: 'projectId is not a valid encoded Claude project path' };
+  if (!isValidProjectId(basic.value!) && !HARNESS_PROJECT_ID_PATTERN.test(basic.value!)) {
+    return {
+      valid: false,
+      error: 'projectId is not a valid Claude encoded path or harness project id',
+    };
   }
 
   return { valid: true, value: basic.value };

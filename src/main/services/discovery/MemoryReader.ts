@@ -15,8 +15,9 @@
  * All reads are constrained to the resolved memory directory and `.md` files.
  */
 
+import { claudeAdapter } from '@main/harness';
 import { LocalFileSystemProvider } from '@main/services/infrastructure/LocalFileSystemProvider';
-import { extractBaseDir, getProjectsBasePath } from '@main/utils/pathDecoder';
+import { extractBaseDir } from '@main/utils/pathDecoder';
 import { createLogger } from '@shared/utils/logger';
 import { type MemoryIndex, parseMemoryIndex } from '@shared/utils/memoryIndex';
 import * as path from 'path';
@@ -39,7 +40,7 @@ export class MemoryReader {
   private readonly fsProvider: FileSystemProvider;
 
   constructor(projectsDir?: string, fsProvider?: FileSystemProvider) {
-    this.projectsDir = projectsDir ?? getProjectsBasePath();
+    this.projectsDir = projectsDir ?? claudeAdapter.sessionSource().projectsDir;
     this.fsProvider = fsProvider ?? new LocalFileSystemProvider();
   }
 

@@ -22,6 +22,11 @@ import {
   registerContextHandlers,
   removeContextHandlers,
 } from './context';
+import {
+  initializeHarnessHandlers,
+  registerHarnessHandlers,
+  removeHarnessHandlers,
+} from './harnesses';
 
 const logger = createLogger('IPC:handlers');
 import { initializeMemoryHandlers, registerMemoryHandlers, removeMemoryHandlers } from './memory';
@@ -70,6 +75,7 @@ export function initializeIpcHandlers(
     rewire: (context: ServiceContext) => void;
     full: (context: ServiceContext) => void;
     onClaudeRootPathUpdated: (claudeRootPath: string | null) => Promise<void> | void;
+    onHarnessConfigUpdated: () => Promise<void> | void;
   }
 ): void {
   // Initialize domain handlers with registry
@@ -81,8 +87,10 @@ export function initializeIpcHandlers(
   initializeSshHandlers(sshManager, registry, contextCallbacks.rewire);
   initializeContextHandlers(registry, contextCallbacks.rewire);
   initializeMemoryHandlers(registry);
+  initializeHarnessHandlers(registry);
   initializeConfigHandlers({
     onClaudeRootPathUpdated: contextCallbacks.onClaudeRootPathUpdated,
+    onHarnessConfigUpdated: contextCallbacks.onHarnessConfigUpdated,
   });
 
   // Register all handlers
@@ -98,6 +106,7 @@ export function initializeIpcHandlers(
   registerSshHandlers(ipcMain);
   registerContextHandlers(ipcMain);
   registerMemoryHandlers(ipcMain);
+  registerHarnessHandlers(ipcMain);
   registerWindowHandlers(ipcMain);
 
   logger.info('All handlers registered');
@@ -120,6 +129,7 @@ export function removeIpcHandlers(): void {
   removeSshHandlers(ipcMain);
   removeContextHandlers(ipcMain);
   removeMemoryHandlers(ipcMain);
+  removeHarnessHandlers(ipcMain);
   removeWindowHandlers(ipcMain);
 
   logger.info('All handlers removed');

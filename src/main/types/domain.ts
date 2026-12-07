@@ -1,5 +1,5 @@
 /**
- * Domain/business entity types for claude-devtools.
+ * Domain/business entity types for agents-devtools.
  *
  * These types represent the application's domain model:
  * - Projects and sessions
@@ -57,6 +57,11 @@ export interface Project {
   createdAt: number;
   /** Unix timestamp of most recent session activity */
   mostRecentSession?: number;
+  /**
+   * Harness that owns this project (e.g. `claude`, `freebuff`, `codex`,
+   * `jsonl:<profile>`). Absent on older snapshots and treated as `claude`.
+   */
+  harness?: string;
 }
 
 /**
@@ -111,6 +116,8 @@ export interface Session {
   compactionCount?: number;
   /** Per-phase token breakdown for tooltip display */
   phaseBreakdown?: PhaseTokenBreakdown[];
+  /** Harness that produced this session (absent means `claude`) */
+  harness?: string;
 }
 
 /**
@@ -185,6 +192,8 @@ export interface Worktree {
   isMainWorktree: boolean;
   /** Worktree source for badge display (vibe-kanban, conductor, etc.) */
   source: WorktreeSource;
+  /** Harness that owns the underlying project (absent means `claude`) */
+  harness?: string;
   /** List of session IDs */
   sessions: string[];
   /** Unix timestamp when first session was created */

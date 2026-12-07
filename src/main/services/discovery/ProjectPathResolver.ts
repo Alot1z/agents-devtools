@@ -9,9 +9,10 @@
  * Results are memoized per projectId and can be invalidated by file watcher events.
  */
 
+import { claudeAdapter } from '@main/harness';
 import { LocalFileSystemProvider } from '@main/services/infrastructure/LocalFileSystemProvider';
 import { extractCwd } from '@main/utils/jsonl';
-import { decodePath, extractBaseDir, getProjectsBasePath } from '@main/utils/pathDecoder';
+import { decodePath, extractBaseDir } from '@main/utils/pathDecoder';
 import { createLogger } from '@shared/utils/logger';
 import * as path from 'path';
 
@@ -33,7 +34,7 @@ export class ProjectPathResolver {
   private readonly projectPathCache = new Map<string, string>();
 
   constructor(projectsDir?: string, fsProvider?: FileSystemProvider) {
-    this.projectsDir = projectsDir ?? getProjectsBasePath();
+    this.projectsDir = projectsDir ?? claudeAdapter.sessionSource().projectsDir;
     this.fsProvider = fsProvider ?? new LocalFileSystemProvider();
   }
 

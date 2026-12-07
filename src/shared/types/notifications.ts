@@ -1,5 +1,5 @@
 /**
- * Notification and configuration types for claude-devtools.
+ * Notification and configuration types for agents-devtools.
  *
  * These types define:
  * - Detected errors from session files
@@ -10,6 +10,7 @@
  */
 
 import type { TriggerColor } from '@shared/constants/triggerColors';
+import type { HarnessJsonlProfile } from '@shared/types/harness';
 
 // =============================================================================
 // Detected Error Types
@@ -316,5 +317,14 @@ export interface AppConfig {
     enabled: boolean;
     /** Port for the HTTP server (default 3456) */
     port: number;
+  };
+  /** Agent-harness roots and JSONL export profiles */
+  harnesses?: {
+    /** harness id (or `jsonl:<profile>`) -> enabled; missing means enabled */
+    enabled: Record<string, boolean>;
+    /** harness id -> absolute root override, or null for the adapter default */
+    roots: Record<string, string | null>;
+    /** User-configured JSON/JSONL export folders and their record maps */
+    profiles: HarnessJsonlProfile[];
   };
 }

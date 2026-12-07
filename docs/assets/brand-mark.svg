@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title">
+  <title id="title">agents-devtools mark</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#19191d"/>
+      <stop offset="1" stop-color="#0c0c0e"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7f1e6"/>
+      <stop offset="1" stop-color="#d8d0c1"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="228" fill="url(#tile)"/>
+  <path d="M258 760 512 248l254 512" fill="none" stroke="url(#ink)" stroke-width="78" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M380 612h264" fill="none" stroke="#c8ff5e" stroke-width="66" stroke-linecap="round"/>
+  <circle cx="258" cy="760" r="30" fill="#f7f1e6"/>
+  <circle cx="766" cy="760" r="30" fill="#f7f1e6"/>
+  <circle cx="512" cy="248" r="32" fill="#c8ff5e"/>
+</svg>

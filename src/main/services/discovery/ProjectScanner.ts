@@ -15,10 +15,12 @@
  * - SessionSearcher: Search functionality
  */
 
+import { claudeAdapter, type HarnessSessionStore } from '@main/harness';
 import {
   type FindSessionByIdResult,
   type FindSessionsByPartialIdResult,
   type PaginatedSessionsResult,
+  type ParsedMessage,
   type Project,
   type RepositoryGroup,
   type SearchSessionsResult,
@@ -28,7 +30,7 @@ import {
   type SessionsByIdsOptions,
   type SessionsPaginationOptions,
 } from '@main/types';
-import { analyzeSessionFileMetadata, extractCwd } from '@main/utils/jsonl';
+import { analyzeSessionFileMetadata, extractCwd, parseJsonlFile } from '@main/utils/jsonl';
 import {
   buildSessionPath,
   buildSubagentsPath,
@@ -36,8 +38,6 @@ import {
   extractBaseDir,
   extractProjectName,
   extractSessionId,
-  getProjectsBasePath,
-  getTodosBasePath,
   isValidEncodedPath,
 } from '@main/utils/pathDecoder';
 import { createLogger } from '@shared/utils/logger';
@@ -45,6 +45,7 @@ import * as path from 'path';
 
 import { LocalFileSystemProvider } from '../infrastructure/LocalFileSystemProvider';
 
+import { type HarnessAggregator } from './HarnessAggregator';
 import { ProjectPathResolver } from './ProjectPathResolver';
 import { SessionContentFilter } from './SessionContentFilter';
 import { SessionSearcher } from './SessionSearcher';
@@ -80,16 +81,25 @@ export class ProjectScanner {
 
   // Delegated services
   private readonly fsProvider: FileSystemProvider;
+  /** Store-backed harnesses (Freebuff/CoS, Codex, JSONL exports); null for SSH */
+  private readonly harnessAggregator: HarnessAggregator | null;
   private readonly sessionContentFilter: typeof SessionContentFilter;
   private readonly worktreeGrouper: WorktreeGrouper;
   private readonly subagentLocator: SubagentLocator;
   private readonly sessionSearcher: SessionSearcher;
   private readonly projectPathResolver: ProjectPathResolver;
 
-  constructor(projectsDir?: string, todosDir?: string, fsProvider?: FileSystemProvider) {
-    this.projectsDir = projectsDir ?? getProjectsBasePath();
-    this.todosDir = todosDir ?? getTodosBasePath();
+  constructor(
+    projectsDir?: string,
+    todosDir?: string,
+    fsProvider?: FileSystemProvider,
+    harnessAggregator?: HarnessAggregator
+  ) {
+    const source = claudeAdapter.sessionSource();
+    this.projectsDir = projectsDir ?? source.projectsDir;
+    this.todosDir = todosDir ?? source.todosDir;
     this.fsProvider = fsProvider ?? new LocalFileSystemProvider();
+    this.harnessAggregator = harnessAggregator ?? null;
 
     // Initialize delegated services
     this.sessionContentFilter = SessionContentFilter;
@@ -112,7 +122,8 @@ export class ProjectScanner {
     try {
       if (!(await this.fsProvider.exists(this.projectsDir))) {
         logger.warn(`Projects directory does not exist: ${this.projectsDir}`);
-        return [];
+        // Claude has nothing to show, but other harnesses may still be present.
+        return await this.appendHarnessProjects([]);
       }
 
       // Clear the subproject registry on full re-scan
@@ -142,10 +153,10 @@ export class ProjectScanner {
         );
       }
 
-      return validProjects;
+      return await this.appendHarnessProjects(validProjects);
     } catch (error) {
       logger.error('Error scanning projects directory:', error);
-      return [];
+      return await this.appendHarnessProjects([]);
     }
   }
 
@@ -367,6 +378,10 @@ export class ProjectScanner {
    * Handles composite IDs by scanning the base directory and finding the matching subproject.
    */
   async getProject(projectId: string): Promise<Project | null> {
+    const harnessProject = await this.harnessAggregator?.getProject(projectId);
+    if (harnessProject) {
+      return harnessProject;
+    }
     const baseDir = extractBaseDir(projectId);
     const projectPath = path.join(this.projectsDir, baseDir);
 
@@ -394,6 +409,11 @@ export class ProjectScanner {
    */
   async listSessions(projectId: string): Promise<Session[]> {
     try {
+      const harnessSessions = await this.listHarnessSessions(projectId);
+      if (harnessSessions !== null) {
+        return harnessSessions;
+      }
+
       const baseDir = extractBaseDir(projectId);
       const projectPath = path.join(this.projectsDir, baseDir);
       const sessionFilter = await this.getSessionFilterForProject(projectId);
@@ -479,6 +499,11 @@ export class ProjectScanner {
   ): Promise<PaginatedSessionsResult> {
     const startedAt = Date.now();
     try {
+      const harnessSessions = await this.listHarnessSessions(projectId);
+      if (harnessSessions !== null) {
+        return this.paginateHarnessSessions(harnessSessions, cursor, limit);
+      }
+
       const includeTotalCount = options?.includeTotalCount ?? false;
       const prefilterAll = options?.prefilterAll ?? false;
       const baseDir = extractBaseDir(projectId);
@@ -899,6 +924,10 @@ export class ProjectScanner {
    * Gets a single session's metadata.
    */
   async getSession(projectId: string, sessionId: string): Promise<Session | null> {
+    if (await this.isHarnessProject(projectId)) {
+      return (await this.harnessAggregator?.getSession(projectId, sessionId)) ?? null;
+    }
+
     const filePath = this.getSessionPath(projectId, sessionId);
 
     if (!(await this.fsProvider.exists(filePath))) {
@@ -918,6 +947,10 @@ export class ProjectScanner {
     sessionId: string,
     options?: SessionsByIdsOptions
   ): Promise<Session | null> {
+    if (await this.isHarnessProject(projectId)) {
+      return (await this.harnessAggregator?.getSession(projectId, sessionId)) ?? null;
+    }
+
     const filePath = this.getSessionPath(projectId, sessionId);
 
     if (!(await this.fsProvider.exists(filePath))) {
@@ -951,6 +984,118 @@ export class ProjectScanner {
       // Log but continue - task list data is non-critical
       logger.debug(`Failed to load task list data for session ${sessionId}:`, error);
       return undefined;
+    }
+  }
+
+  // ===========================================================================
+  // Harness routing (store-backed harnesses)
+  // ===========================================================================
+
+  /** True when the project belongs to a store-backed harness (not Claude). */
+  private async isHarnessProject(projectId: string): Promise<boolean> {
+    if (!this.harnessAggregator) {
+      return false;
+    }
+    return this.harnessAggregator.isHarnessProject(projectId);
+  }
+
+  /** The store that owns this project, or null for a Claude project. */
+  async resolveHarness(projectId: string): Promise<HarnessSessionStore | null> {
+    if (!this.harnessAggregator) {
+      return null;
+    }
+    return this.harnessAggregator.resolveHarness(projectId);
+  }
+
+  /**
+   * Sessions for a store-backed project. Returns null when the project is a
+   * Claude project so callers keep the original code path unchanged.
+   */
+  private async listHarnessSessions(projectId: string): Promise<Session[] | null> {
+    const store = await this.resolveHarness(projectId);
+    if (!store || !this.harnessAggregator) {
+      return null;
+    }
+    return this.harnessAggregator.listSessions(projectId);
+  }
+
+  /** Cursor pagination over store-backed sessions (Claude paginates on files). */
+  private paginateHarnessSessions(
+    sessions: Session[],
+    cursor: string | null,
+    limit: number
+  ): PaginatedSessionsResult {
+    const sorted = [...sessions].sort((a, b) => b.createdAt - a.createdAt);
+    let start = 0;
+
+    if (cursor) {
+      const separator = cursor.lastIndexOf('|');
+      const timestamp = Number(separator === -1 ? cursor : cursor.slice(0, separator));
+      const sessionId = separator === -1 ? '' : cursor.slice(separator + 1);
+      if (Number.isFinite(timestamp)) {
+        const index = sorted.findIndex(
+          (session) =>
+            session.createdAt < timestamp ||
+            (session.createdAt === timestamp && session.id === sessionId)
+        );
+        start = index === -1 ? sorted.length : index;
+      }
+    }
+
+    const page = sorted.slice(start, start + limit);
+    const last = page[page.length - 1];
+    const nextCursor = last && start + limit < sorted.length ? `${last.createdAt}|${last.id}` : null;
+
+    return {
+      sessions: page,
+      nextCursor,
+      hasMore: nextCursor !== null,
+      totalCount: sorted.length,
+    };
+  }
+
+  /** Messages for any session, routed by harness. */
+  async readSessionMessages(projectId: string, sessionId: string): Promise<ParsedMessage[]> {
+    if (await this.isHarnessProject(projectId)) {
+      return (await this.harnessAggregator?.readMessages(projectId, sessionId)) ?? [];
+    }
+    return parseJsonlFile(this.getSessionPath(projectId, sessionId), this.fsProvider);
+  }
+
+  /**
+   * Opaque change fingerprint for a session, routed by harness.
+   * Returns undefined when the session cannot be stat'ed.
+   */
+  async getSessionFingerprint(projectId: string, sessionId: string): Promise<string | undefined> {
+    if (await this.isHarnessProject(projectId)) {
+      return this.harnessAggregator?.fingerprint(projectId, sessionId);
+    }
+    try {
+      const stats = await this.fsProvider.stat(this.getSessionPath(projectId, sessionId));
+      return `${stats.mtimeMs}-${stats.size}`;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Adds store-backed projects to a Claude scan result (sorted, deduped). */
+  private async appendHarnessProjects(projects: Project[]): Promise<Project[]> {
+    if (!this.harnessAggregator) {
+      return projects;
+    }
+    try {
+      const harnessProjects = await this.harnessAggregator.scanProjects();
+      if (harnessProjects.length === 0) {
+        return projects;
+      }
+      const merged = [...projects, ...harnessProjects];
+      merged.sort((a, b) => (b.mostRecentSession ?? 0) - (a.mostRecentSession ?? 0));
+      return merged;
+    } catch (error) {
+      logger.error(
+        `Harness project scan failed: ${error instanceof Error ? error.message : String(error)}`
+      );
+      return projects;
     }
   }
 
@@ -1021,6 +1166,9 @@ export class ProjectScanner {
    * Checks if a session has a subagents directory (async).
    */
   async hasSubagents(projectId: string, sessionId: string): Promise<boolean> {
+    if (await this.isHarnessProject(projectId)) {
+      return false;
+    }
     return this.subagentLocator.hasSubagents(projectId, sessionId);
   }
 
@@ -1029,6 +1177,9 @@ export class ProjectScanner {
    * Returns NEW structure files first, then OLD structure files.
    */
   async listSubagentFiles(projectId: string, sessionId: string): Promise<string[]> {
+    if (await this.isHarnessProject(projectId)) {
+      return [];
+    }
     return this.subagentLocator.listSubagentFiles(projectId, sessionId);
   }
 
@@ -1093,11 +1244,26 @@ export class ProjectScanner {
    * @param query - Search query string
    * @param maxResults - Maximum number of results to return (default 50)
    */
+  /** Drops derived caches after harness configuration changes. */
+  invalidateHarnessCaches(): void {
+    this.searchProjectCache = null;
+  }
+
   async searchSessions(
     projectId: string,
     query: string,
     maxResults: number = 50
   ): Promise<SearchSessionsResult> {
+    if (await this.isHarnessProject(projectId)) {
+      return (
+        this.harnessAggregator?.searchProject(projectId, query, maxResults) ?? {
+          results: [],
+          totalMatches: 0,
+          sessionsSearched: 0,
+          query,
+        }
+      );
+    }
     return this.sessionSearcher.searchSessions(projectId, query, maxResults);
   }
 
@@ -1138,7 +1304,9 @@ export class ProjectScanner {
       for (let i = 0; i < projects.length; i += searchBatchSize) {
         const batch = projects.slice(i, i + searchBatchSize);
         const batchResults = await Promise.allSettled(
-          batch.map((project) => this.sessionSearcher.searchSessions(project.id, query, maxResults))
+          // Route through the harness-aware entry point so store-backed
+          // projects are searchable globally, not only per project.
+          batch.map((project) => this.searchSessions(project.id, query, maxResults))
         );
 
         for (const result of batchResults) {
@@ -1187,6 +1355,13 @@ export class ProjectScanner {
    */
   async findSessionById(sessionId: string): Promise<FindSessionByIdResult> {
     try {
+      // Store-backed harnesses first: their sessions have no JSONL file to
+      // find, and this avoids a full Claude directory scan on a hit.
+      const harnessMatch = await this.harnessAggregator?.findSessionById(sessionId);
+      if (harnessMatch) {
+        return { found: true, projectId: harnessMatch.projectId, session: harnessMatch.session };
+      }
+
       const entries = await this.fsProvider.readdir(this.projectsDir).catch(() => []);
       const projectDirs = entries.filter(
         (entry) => entry.isDirectory() && isValidEncodedPath(entry.name)
@@ -1235,6 +1410,9 @@ export class ProjectScanner {
   ): Promise<FindSessionsByPartialIdResult> {
     try {
       const lowerFragment = fragment.toLowerCase();
+      const harnessMatches =
+        (await this.harnessAggregator?.findSessionsByPartialId(fragment, maxResults)) ?? [];
+
       const entries = await this.fsProvider.readdir(this.projectsDir).catch(() => []);
       const projectDirs = entries.filter(
         (entry) => entry.isDirectory() && isValidEncodedPath(entry.name)
@@ -1267,7 +1445,7 @@ export class ProjectScanner {
       }
 
       if (allMatches.length === 0) {
-        return { found: false, results: [] };
+        return { found: harnessMatches.length > 0, results: harnessMatches.slice(0, maxResults) };
       }
 
       const sessions = await this.collectFulfilledInBatches(
@@ -1281,9 +1459,21 @@ export class ProjectScanner {
         }
       );
 
-      const results = sessions
-        .filter((s): s is { projectId: string; session: Session } => s !== null)
-        .sort((a, b) => b.session.createdAt - a.session.createdAt);
+      const claudeResults = sessions.filter(
+        (s): s is { projectId: string; session: Session } => s !== null
+      );
+      const seen = new Set<string>();
+      const results = [...harnessMatches, ...claudeResults]
+        .filter((entry) => {
+          const key = `${entry.projectId}:${entry.session.id}`;
+          if (seen.has(key)) {
+            return false;
+          }
+          seen.add(key);
+          return true;
+        })
+        .sort((a, b) => b.session.createdAt - a.session.createdAt)
+        .slice(0, maxResults);
 
       return { found: results.length > 0, results };
     } catch (error) {

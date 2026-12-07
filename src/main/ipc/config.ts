@@ -17,7 +17,7 @@
  * - config:testTrigger: Test a trigger against historical session data
  */
 
-import { getAutoDetectedClaudeBasePath, getClaudeBasePath } from '@main/utils/pathDecoder';
+import { claudeAdapter } from '@main/harness';
 import { getErrorMessage } from '@shared/utils/errorHandling';
 import { createLogger } from '@shared/utils/logger';
 import { execFile } from 'child_process';
@@ -53,6 +53,7 @@ const execFileAsync = promisify(execFile);
 const configManager = ConfigManager.getInstance();
 let onClaudeRootPathUpdated: ((claudeRootPath: string | null) => Promise<void> | void) | null =
   null;
+let onHarnessConfigUpdated: (() => Promise<void> | void) | null = null;
 
 /**
  * Response type for config operations
@@ -69,9 +70,11 @@ interface ConfigResult<T = void> {
 export function initializeConfigHandlers(
   options: {
     onClaudeRootPathUpdated?: (claudeRootPath: string | null) => Promise<void> | void;
+    onHarnessConfigUpdated?: () => Promise<void> | void;
   } = {}
 ): void {
   onClaudeRootPathUpdated = options.onClaudeRootPathUpdated ?? null;
+  onHarnessConfigUpdated = options.onHarnessConfigUpdated ?? null;
 }
 
 /**
@@ -162,6 +165,7 @@ async function handleUpdateConfig(
     const isClaudeRootUpdate =
       validation.section === 'general' &&
       Object.prototype.hasOwnProperty.call(validation.data, 'claudeRootPath');
+    const isHarnessUpdate = validation.section === 'harnesses';
 
     configManager.updateConfig(validation.section, validation.data);
 
@@ -172,6 +176,14 @@ async function handleUpdateConfig(
         await onClaudeRootPathUpdated(nextClaudeRootPath ?? null);
       } catch (callbackError) {
         logger.error('Failed to apply updated Claude root path at runtime:', callbackError);
+      }
+    }
+
+    if (isHarnessUpdate && onHarnessConfigUpdated) {
+      try {
+        await onHarnessConfigUpdated();
+      } catch (callbackError) {
+        logger.error('Failed to apply updated harness configuration at runtime:', callbackError);
       }
     }
 
@@ -653,7 +665,7 @@ async function handleSelectClaudeRootFolder(
 ): Promise<ConfigResult<ClaudeRootFolderSelection | null>> {
   try {
     const focusedWindow = BrowserWindow.getFocusedWindow();
-    const currentRootPath = getClaudeBasePath();
+    const currentRootPath = claudeAdapter.sessionSource().root;
     const dialogOptions: Electron.OpenDialogOptions = {
       properties: ['openDirectory'],
       title: 'Select Claude Root Folder',
@@ -705,8 +717,8 @@ async function handleGetClaudeRootInfo(
 ): Promise<ConfigResult<ClaudeRootInfo>> {
   try {
     const customPath = configManager.getConfig().general.claudeRootPath;
-    const defaultPath = getAutoDetectedClaudeBasePath();
-    const resolvedPath = getClaudeBasePath();
+    const defaultPath = claudeAdapter.discoverRoot();
+    const resolvedPath = claudeAdapter.sessionSource().root;
 
     return {
       success: true,
@@ -720,7 +732,7 @@ async function handleGetClaudeRootInfo(
     logger.error('Error in config:getClaudeRootInfo:', error);
 
     // Last-resort fallback to a best-effort auto-detected value.
-    const fallbackDefault = getAutoDetectedClaudeBasePath();
+    const fallbackDefault = claudeAdapter.discoverRoot();
 
     return {
       success: true,

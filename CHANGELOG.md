@@ -4,11 +4,20 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-For the full list of merged PRs per release, see [GitHub Releases](https://github.com/matt1398/claude-devtools/releases).
+For the full list of merged PRs per release, see [GitHub Releases](https://github.com/Alot1z/agents-devtools/releases).
 
-## [Unreleased]
+This fork begins from the upstream 0.4.16 codebase. Entries below 0.5.0 describe upstream history and remain for provenance.
+
+## [0.5.0] — 2026-12-07
 
 ### Added
+- Multi-harness adapter registry with a shared discovery, storage and tool-normalization contract.
+- Read-only Freebuff / CoS SQLite sessions, Codex CLI rollout sessions, and configurable JSON / JSONL profiles.
+- Settings → Harnesses rows for enable state, root overrides, project counts and detection-only probes.
+- Single-agent `spawn_agents` calls render as Task cards while preserving `__originalTool` and `__originalInput`.
+- Repo-local harness adapter and matrix documentation.
+- GitHub Pages landing site and deployment workflow.
+- Rebranded `agents-devtools` identity, icons, desktop package metadata and release paths.
 - `general.autoExpandAIGroups` setting: automatically expands all AI response groups when opening a transcript or when new AI responses arrive in a live session. Defaults to off. Persists across restarts.
 - Strict IPC input validation guards for project / session / subagent / search limits.
 - `get-waterfall-data` IPC endpoint implementation.
@@ -19,12 +28,14 @@ For the full list of merged PRs per release, see [GitHub Releases](https://githu
 - Open-source governance docs (`LICENSE`, `CONTRIBUTING`, `CODE_OF_CONDUCT`, `SECURITY`).
 
 ### Changed
+- Renamed the app, package, config, notifications, theme cache and Docker identity to `agents-devtools`; legacy settings migrate automatically.
 - `readMentionedFile` preload API signature now requires `projectRoot`.
 - Notification update event contract standardized to `{ total, unreadCount }`.
 - Session pagination uses cached displayable-content detection for performance.
 - File watcher error detection optimized for append-only updates.
 
 ### Fixed
+- Profile rename removes the old `enabled['jsonl:<id>']` key instead of leaving a stale enable flag.
 - Lint violations in navigation and markdown / subagent UI components.
 - Test mock drift causing runtime errors in test output.
 - Multiple Windows path handling edge cases.
@@ -178,4 +189,4 @@ For the full list of merged PRs per release, see [GitHub Releases](https://githu
 
 ## [0.3.0] — 2026-02-12
 
-Initial public-facing development releases (`0.1.x` – `0.3.x`). Core functionality: read `~/.claude/` JSONL transcripts, render structured conversation views, inspect tool calls, view per-turn token usage. See the [GitHub Releases page](https://github.com/matt1398/claude-devtools/releases) for the full early-version history.
+Initial public-facing development releases (`0.1.x` – `0.3.x`). Core functionality: read `~/.claude/` JSONL transcripts, render structured conversation views, inspect tool calls, view per-turn token usage. See the [GitHub Releases page](https://github.com/Alot1z/agents-devtools/releases) for the full early-version history.

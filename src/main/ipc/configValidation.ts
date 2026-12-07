@@ -3,6 +3,7 @@
  * Prevents invalid/unknown data from mutating persisted config.
  */
 
+import { HARNESS_JSONL_FIELD_MAP_KEYS } from '@shared/types/harness';
 import * as path from 'path';
 
 import type {
@@ -34,6 +35,7 @@ export type ConfigUpdateValidationResult =
   | ValidationSuccess<'display'>
   | ValidationSuccess<'httpServer'>
   | ValidationSuccess<'ssh'>
+  | ValidationSuccess<'harnesses'>
   | ValidationFailure;
 
 const VALID_SECTIONS = new Set<ConfigSection>([
@@ -42,6 +44,7 @@ const VALID_SECTIONS = new Set<ConfigSection>([
   'display',
   'httpServer',
   'ssh',
+  'harnesses',
 ]);
 const MAX_SNOOZE_MINUTES = 24 * 60;
 
@@ -435,6 +438,197 @@ function validateSshSection(data: unknown): ValidationSuccess<'ssh'> | Validatio
   return { valid: true, section: 'ssh', data: result };
 }
 
+const HARNESS_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9:_-]{0,79}$/;
+const HARNESS_PROFILE_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const JSONL_FORMATS = new Set(['claude', 'jsonl', 'json']);
+const JSONL_SESSION_GROUPING = new Set(['file', 'field']);
+const JSONL_FIELD_MAP_KEYS = new Set<string>([
+  ...HARNESS_JSONL_FIELD_MAP_KEYS,
+  'roleMap',
+]);
+
+function validateHarnessesSection(
+  data: unknown
+): ValidationSuccess<'harnesses'> | ValidationFailure {
+  if (!isPlainObject(data)) {
+    return { valid: false, error: 'harnesses update must be an object' };
+  }
+
+  const allowedKeys = ['enabled', 'roots', 'profiles'];
+  const result: Partial<AppConfig['harnesses']> = {};
+
+  for (const [key, value] of Object.entries(data)) {
+    if (!allowedKeys.includes(key)) {
+      return { valid: false, error: `harnesses.${key} is not a valid setting` };
+    }
+
+    if (key === 'enabled') {
+      if (!isPlainObject(value)) {
+        return { valid: false, error: 'harnesses.enabled must be an object' };
+      }
+      const enabled: Record<string, boolean> = {};
+      for (const [id, flag] of Object.entries(value)) {
+        if (!HARNESS_ID_PATTERN.test(id)) {
+          return { valid: false, error: `Invalid harness id: ${id}` };
+        }
+        if (typeof flag !== 'boolean') {
+          return { valid: false, error: `harnesses.enabled.${id} must be a boolean` };
+        }
+        enabled[id] = flag;
+      }
+      result.enabled = enabled;
+      continue;
+    }
+
+    if (key === 'roots') {
+      if (!isPlainObject(value)) {
+        return { valid: false, error: 'harnesses.roots must be an object' };
+      }
+      const roots: Record<string, string | null> = {};
+      for (const [id, rootPath] of Object.entries(value)) {
+        if (!HARNESS_ID_PATTERN.test(id)) {
+          return { valid: false, error: `Invalid harness id: ${id}` };
+        }
+        if (rootPath === null || rootPath === undefined || rootPath === '') {
+          roots[id] = null;
+          continue;
+        }
+        if (typeof rootPath !== 'string' || !path.isAbsolute(rootPath)) {
+          return { valid: false, error: `harnesses.roots.${id} must be an absolute path` };
+        }
+        roots[id] = path.normalize(rootPath.trim());
+      }
+      result.roots = roots;
+      continue;
+    }
+
+    // profiles
+    if (!Array.isArray(value)) {
+      return { valid: false, error: 'harnesses.profiles must be an array' };
+    }
+    const profiles: AppConfig['harnesses']['profiles'] = [];
+    const seen = new Set<string>();
+    for (const entry of value) {
+      if (!isPlainObject(entry)) {
+        return { valid: false, error: 'Each harness profile must be an object' };
+      }
+      const id = typeof entry.id === 'string' ? entry.id.trim().toLowerCase() : '';
+      const name = typeof entry.name === 'string' ? entry.name.trim() : '';
+      if (!HARNESS_PROFILE_ID_PATTERN.test(id)) {
+        return { valid: false, error: 'Profile id must be lowercase letters, digits or dashes' };
+      }
+      if (seen.has(id)) {
+        return { valid: false, error: `Duplicate harness profile id: ${id}` };
+      }
+      if (!name) {
+        return { valid: false, error: 'Profile name is required' };
+      }
+      if (typeof entry.rootPath !== 'string' || !path.isAbsolute(entry.rootPath.trim())) {
+        return { valid: false, error: `Profile ${id} rootPath must be an absolute path` };
+      }
+
+      const profile: AppConfig['harnesses']['profiles'][number] = {
+        id,
+        name: name.slice(0, 80),
+        rootPath: path.normalize(entry.rootPath.trim()),
+      };
+
+      if (entry.format !== undefined) {
+        if (typeof entry.format !== 'string' || !JSONL_FORMATS.has(entry.format)) {
+          return { valid: false, error: `Profile ${id} format must be claude, jsonl or json` };
+        }
+        profile.format = entry.format as 'claude' | 'jsonl' | 'json';
+      }
+
+      if (entry.recordsPath !== undefined) {
+        if (typeof entry.recordsPath !== 'string' || !entry.recordsPath.trim()) {
+          return { valid: false, error: `Profile ${id} recordsPath must be a non-empty string` };
+        }
+        profile.recordsPath = entry.recordsPath.trim();
+      }
+      if (profile.format === 'json' && !profile.recordsPath) {
+        return { valid: false, error: `Profile ${id} needs recordsPath for a json format` };
+      }
+
+      if (entry.sessionGrouping !== undefined) {
+        if (
+          typeof entry.sessionGrouping !== 'string' ||
+          !JSONL_SESSION_GROUPING.has(entry.sessionGrouping)
+        ) {
+          return { valid: false, error: `Profile ${id} sessionGrouping must be file or field` };
+        }
+        profile.sessionGrouping = entry.sessionGrouping as 'file' | 'field';
+      }
+
+      if (entry.fieldMap !== undefined) {
+        if (!isPlainObject(entry.fieldMap)) {
+          return { valid: false, error: `Profile ${id} fieldMap must be an object` };
+        }
+        const fieldMap: NonNullable<typeof profile.fieldMap> = {};
+        for (const [field, fieldValue] of Object.entries(entry.fieldMap)) {
+          if (!JSONL_FIELD_MAP_KEYS.has(field)) {
+            return { valid: false, error: `Profile ${id} has an unknown fieldMap key: ${field}` };
+          }
+          if (field === 'roleMap') {
+            if (!isPlainObject(fieldValue)) {
+              return { valid: false, error: `Profile ${id} fieldMap.roleMap must be an object` };
+            }
+            const roleMap: Record<string, string> = {};
+            for (const [alias, role] of Object.entries(fieldValue)) {
+              if (typeof role !== 'string' || !['user', 'assistant', 'system'].includes(role)) {
+                return {
+                  valid: false,
+                  error: `Profile ${id} roleMap.${alias} must be user, assistant or system`,
+                };
+              }
+              roleMap[alias] = role;
+            }
+            fieldMap.roleMap = roleMap;
+            continue;
+          }
+          if (typeof fieldValue !== 'string' || !fieldValue.trim()) {
+            return { valid: false, error: `Profile ${id} fieldMap.${field} must be a field path` };
+          }
+          fieldMap[field as Exclude<keyof NonNullable<typeof profile.fieldMap>, 'roleMap'>] =
+            fieldValue.trim();
+        }
+        profile.fieldMap = fieldMap;
+      }
+
+      if (profile.format === 'claude' && profile.fieldMap) {
+        return {
+          valid: false,
+          error: `Profile ${id} format=claude cannot use a fieldMap; use jsonl or json`,
+        };
+      }
+      if (profile.format === 'claude' && profile.sessionGrouping === 'field') {
+        return {
+          valid: false,
+          error: `Profile ${id} format=claude cannot group by field`,
+        };
+      }
+      if (!profile.format && profile.fieldMap) {
+        profile.format = 'jsonl';
+      }
+      if ((profile.format === 'jsonl' || profile.format === 'json') && !profile.fieldMap) {
+        return { valid: false, error: `Profile ${id} needs a fieldMap for a custom format` };
+      }
+      if (profile.sessionGrouping === 'field' && !profile.fieldMap?.sessionId) {
+        return {
+          valid: false,
+          error: `Profile ${id} sessionGrouping=field needs fieldMap.sessionId`,
+        };
+      }
+
+      seen.add(id);
+      profiles.push(profile);
+    }
+    result.profiles = profiles;
+  }
+
+  return { valid: true, section: 'harnesses', data: result };
+}
+
 export function validateConfigUpdatePayload(
   section: unknown,
   data: unknown
@@ -442,7 +636,7 @@ export function validateConfigUpdatePayload(
   if (typeof section !== 'string' || !VALID_SECTIONS.has(section as ConfigSection)) {
     return {
       valid: false,
-      error: 'Section must be one of: notifications, general, display, httpServer, ssh',
+      error: 'Section must be one of: notifications, general, display, httpServer, ssh, harnesses',
     };
   }
 
@@ -457,6 +651,8 @@ export function validateConfigUpdatePayload(
       return validateHttpServerSection(data);
     case 'ssh':
       return validateSshSection(data);
+    case 'harnesses':
+      return validateHarnessesSection(data);
     default:
       return { valid: false, error: 'Invalid section' };
   }

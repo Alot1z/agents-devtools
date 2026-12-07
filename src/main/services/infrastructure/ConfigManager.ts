@@ -1,5 +1,5 @@
 /**
- * ConfigManager service - Manages app configuration stored at ~/.claude/claude-devtools-config.json.
+ * ConfigManager service - Manages app configuration stored at ~/.claude/agents-devtools-config.json.
  *
  * Responsibilities:
  * - Load configuration from disk on initialization
@@ -16,15 +16,19 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
+import { normalizeConfiguredClaudeRootPath, normalizeHarnessesConfig } from './configNormalization';
 import { DEFAULT_TRIGGERS, TriggerManager } from './TriggerManager';
 
+import type { HarnessesConfig } from '@main/harness';
 import type { TriggerColor } from '@shared/constants/triggerColors';
 import type { SshConnectionProfile } from '@shared/types/api';
 
 const logger = createLogger('Service:ConfigManager');
 
 const CONFIG_DIR = path.join(os.homedir(), '.claude');
-const CONFIG_FILENAME = 'claude-devtools-config.json';
+const CONFIG_FILENAME = 'agents-devtools-config.json';
+/** Existing fork/upstream installs keep their settings when the app is rebranded. */
+const LEGACY_CONFIG_FILENAME = 'claude-devtools-config.json';
 const DEFAULT_CONFIG_PATH = path.join(CONFIG_DIR, CONFIG_FILENAME);
 
 // ===========================================================================
@@ -222,6 +226,8 @@ export interface AppConfig {
   sessions: SessionsConfig;
   ssh: SshPersistConfig;
   httpServer: HttpServerConfig;
+  /** Harness roots/overrides and generic JSONL export profiles */
+  harnesses: HarnessesConfig;
 }
 
 // Config section keys for type-safe updates
@@ -274,39 +280,12 @@ const DEFAULT_CONFIG: AppConfig = {
     enabled: false,
     port: 3456,
   },
+  harnesses: {
+    enabled: {},
+    roots: {},
+    profiles: [],
+  },
 };
-
-function normalizeConfiguredClaudeRootPath(value: unknown): string | null {
-  if (typeof value !== 'string') {
-    return null;
-  }
-
-  const trimmed = value.trim();
-  if (!trimmed) {
-    return null;
-  }
-
-  const normalized = path.normalize(trimmed);
-  if (!path.isAbsolute(normalized)) {
-    return null;
-  }
-
-  const resolved = path.resolve(normalized);
-  const root = path.parse(resolved).root;
-  if (resolved === root) {
-    return resolved;
-  }
-  let end = resolved.length;
-  while (end > root.length) {
-    const char = resolved[end - 1];
-    if (char !== '/' && char !== '\\') {
-      break;
-    }
-    end--;
-  }
-
-  return resolved.slice(0, end);
-}
 
 // ===========================================================================
 // ConfigManager Class
@@ -380,18 +359,35 @@ export class ConfigManager {
    */
   private async loadConfig(): Promise<AppConfig> {
     try {
+      let sourcePath = this.configPath;
       try {
-        await fs.promises.access(this.configPath);
+        await fs.promises.access(sourcePath);
       } catch {
-        logger.info('No config file found, using defaults');
-        return this.deepClone(DEFAULT_CONFIG);
+        const legacyPath = path.join(path.dirname(this.configPath), LEGACY_CONFIG_FILENAME);
+        try {
+          await fs.promises.access(legacyPath);
+          sourcePath = legacyPath;
+          logger.info(`Migrating legacy config from ${legacyPath}`);
+        } catch {
+          logger.info('No config file found, using defaults');
+          return this.deepClone(DEFAULT_CONFIG);
+        }
       }
 
-      const content = await fs.promises.readFile(this.configPath, 'utf8');
+      const content = await fs.promises.readFile(sourcePath, 'utf8');
       const parsed = JSON.parse(content) as Partial<AppConfig>;
 
       // Merge with defaults to ensure all fields exist
-      return this.mergeWithDefaults(parsed);
+      const merged = this.mergeWithDefaults(parsed);
+      if (sourcePath !== this.configPath) {
+        try {
+          this.persistConfig(merged);
+          logger.info(`Wrote migrated config to ${this.configPath}`);
+        } catch (migrationError) {
+          logger.warn('Could not write migrated config; the legacy file remains active:', migrationError);
+        }
+      }
+      return merged;
     } catch (error) {
       logger.error('Error loading config, using defaults:', error);
       return this.deepClone(DEFAULT_CONFIG);
@@ -463,6 +459,7 @@ export class ConfigManager {
         ...DEFAULT_CONFIG.httpServer,
         ...(loaded.httpServer ?? {}),
       },
+      harnesses: normalizeHarnessesConfig(loaded.harnesses),
     };
   }
 

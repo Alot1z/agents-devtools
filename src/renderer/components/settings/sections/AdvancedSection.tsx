@@ -150,7 +150,7 @@ export const AdvancedSection = ({
         <div>
           <div className="flex items-center gap-3">
             <p className="text-sm font-medium" style={{ color: 'var(--color-text)' }}>
-              claude-devtools
+              agents-devtools
             </p>
             {isElectron && (
               <button
@@ -186,8 +186,8 @@ export const AdvancedSection = ({
             Version {version || '...'}
           </p>
           <p className="mt-2 text-xs leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
-            Visualize and analyze Claude Code session executions with interactive waterfall charts
-            and detailed insights.
+            Inspect coding-agent sessions locally across Claude Code, Freebuff / CoS, Codex CLI
+            and JSON/JSONL exports — with context, tool calls and subagent trees in one view.
           </p>
         </div>
       </div>

@@ -13,6 +13,7 @@ import {
   AdvancedSection,
   ConnectionSection,
   GeneralSection,
+  HarnessesSection,
   NotificationsSection,
   WorkspaceSection,
 } from './sections';
@@ -135,6 +136,10 @@ export const SettingsView = (): React.JSX.Element | null => {
           {activeSection === 'connection' && <ConnectionSection />}
 
           {activeSection === 'workspace' && <WorkspaceSection />}
+
+          {activeSection === 'harnesses' && (
+            <HarnessesSection config={config} saving={saving} updateConfig={updateConfig} />
+          )}
 
           {activeSection === 'notifications' && (
             <NotificationsSection

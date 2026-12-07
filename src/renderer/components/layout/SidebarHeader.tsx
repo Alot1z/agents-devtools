@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from 'react';
 import { isElectronMode } from '@renderer/api';
 import { HEADER_ROW1_HEIGHT, HEADER_ROW2_HEIGHT } from '@renderer/constants/layout';
 import { useStore } from '@renderer/store';
+import { harnessLabel } from '@renderer/utils/harnessLabel';
 import { formatShortcut, truncateMiddle } from '@renderer/utils/stringUtils';
 import { Check, ChevronDown, GitBranch, PanelLeft } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
@@ -147,6 +148,7 @@ interface ProjectDropdownItemProps {
   sessionCount: number;
   isSelected: boolean;
   onSelect: () => void;
+  harness?: string;
 }
 
 const ProjectDropdownItem = ({
@@ -155,6 +157,7 @@ const ProjectDropdownItem = ({
   sessionCount,
   isSelected,
   onSelect,
+  harness,
 }: Readonly<ProjectDropdownItemProps>): React.JSX.Element => {
   const [isHovered, setIsHovered] = useState(false);
 
@@ -186,6 +189,17 @@ const ProjectDropdownItem = ({
           </span>
         )}
       </div>
+      {harnessLabel(harness) && (
+        <span
+          className="shrink-0 rounded px-1 py-0.5 text-[9px]"
+          style={{
+            backgroundColor: 'var(--color-surface-raised)',
+            color: 'var(--color-text-muted)',
+          }}
+        >
+          {harnessLabel(harness)}
+        </span>
+      )}
       <span className="shrink-0 text-[10px]" style={{ color: 'var(--color-text-muted)' }}>
         {sessionCount}
       </span>
@@ -319,6 +333,26 @@ export const SidebarHeader = (): React.JSX.Element => {
       ? repositoryGroups.filter((r) => r.totalSessions > 0)
       : projects.filter((p) => p.sessions.length > 0);
 
+  const [harnessFilter, setHarnessFilter] = useState<string>('all');
+
+  const harnessOfItem = (item: (typeof projectItems)[number]): string => {
+    if ('worktrees' in item) {
+      return item.worktrees.find((worktree: Worktree) => worktree.harness)?.harness ?? 'claude';
+    }
+    return (item as { harness?: string }).harness ?? 'claude';
+  };
+
+  // Includes `claude` so the filter can isolate the default harness too.
+  const itemHarnesses = [...new Set(projectItems.map(harnessOfItem))];
+  // If the selected harness disappears (disabled or removed), fall back to All
+  // instead of leaving an empty dropdown with no chip to escape it.
+  const activeHarnessFilter =
+    harnessFilter !== 'all' && itemHarnesses.includes(harnessFilter) ? harnessFilter : 'all';
+  const filteredProjectItems =
+    activeHarnessFilter === 'all'
+      ? projectItems
+      : projectItems.filter((item) => harnessOfItem(item) === activeHarnessFilter);
+
   const [isCollapseHovered, setIsCollapseHovered] = useState(false);
 
   return (
@@ -398,12 +432,38 @@ export const SidebarHeader = (): React.JSX.Element => {
                 Switch {viewMode === 'grouped' ? 'Repository' : 'Project'}
               </div>
 
-              {projectItems.length === 0 ? (
+              {itemHarnesses.length > 1 && (
+                <div className="flex flex-wrap gap-1 px-3 pb-2">
+                  {[{ id: 'all', label: 'All' }]
+                    .concat(itemHarnesses.map((id) => ({ id, label: harnessLabel(id) ?? 'Claude' })))
+                    .map((chip) => (
+                      <button
+                        key={chip.id}
+                        onClick={() => setHarnessFilter(chip.id)}
+                        className="rounded px-1.5 py-0.5 text-[10px]"
+                        style={{
+                          backgroundColor:
+                            activeHarnessFilter === chip.id
+                              ? 'var(--color-surface-raised)'
+                              : 'transparent',
+                          color:
+                            activeHarnessFilter === chip.id
+                              ? 'var(--color-text)'
+                              : 'var(--color-text-muted)',
+                        }}
+                      >
+                        {chip.label}
+                      </button>
+                    ))}
+                </div>
+              )}
+
+              {filteredProjectItems.length === 0 ? (
                 <div className="p-3 text-sm" style={{ color: 'var(--color-text-muted)' }}>
                   No {viewMode === 'grouped' ? 'repositories' : 'projects'} found
                 </div>
               ) : (
-                projectItems.map((item) => {
+                filteredProjectItems.map((item) => {
                   const isSelected =
                     viewMode === 'grouped'
                       ? item.id === selectedRepositoryId
@@ -424,6 +484,7 @@ export const SidebarHeader = (): React.JSX.Element => {
                       name={item.name}
                       path={itemPath}
                       sessionCount={itemSessions}
+                      harness={harnessOfItem(item) === 'claude' ? undefined : harnessOfItem(item)}
                       isSelected={isSelected}
                       onSelect={() =>
                         viewMode === 'grouped'

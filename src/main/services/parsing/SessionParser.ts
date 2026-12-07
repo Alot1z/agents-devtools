@@ -63,11 +63,15 @@ export class SessionParser {
   // ===========================================================================
 
   /**
-   * Parse a session JSONL file and return structured data.
+   * Parse a session and return structured data.
+   *
+   * The scanner owns harness routing: Claude sessions are read from a JSONL
+   * path, store-backed harnesses (Freebuff/CoS, Codex, JSONL exports) are read
+   * through their store and already normalised to ParsedMessage.
    */
   async parseSession(projectId: string, sessionId: string): Promise<ParsedSession> {
-    const sessionPath = this.projectScanner.getSessionPath(projectId, sessionId);
-    return this.parseSessionFile(sessionPath);
+    const messages = await this.projectScanner.readSessionMessages(projectId, sessionId);
+    return this.processMessages(messages);
   }
 
   /**

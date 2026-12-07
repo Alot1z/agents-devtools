@@ -1,5 +1,5 @@
 /**
- * Standalone (non-Electron) entry point for claude-devtools.
+ * Standalone (non-Electron) entry point for agents-devtools.
  *
  * Runs the HTTP server + API without Electron, suitable for Docker
  * or any headless/remote environment. The renderer is served as
@@ -12,15 +12,12 @@
  * - CORS_ORIGIN: CORS origin policy (default '*')
  */
 
+import { harnessRegistry } from '@main/harness';
 import { createLogger } from '@shared/utils/logger';
 import * as path from 'path';
 
 import { HttpServer } from './services/infrastructure/HttpServer';
-import {
-  getProjectsBasePath,
-  getTodosBasePath,
-  setClaudeBasePathOverride,
-} from './utils/pathDecoder';
+import { setClaudeBasePathOverride } from './utils/pathDecoder';
 import {
   ConfigManager,
   LocalFileSystemProvider,
@@ -98,7 +95,7 @@ async function start(): Promise<void> {
   // Load config from disk before anything else uses it.
   // When CLAUDE_ROOT is set (e.g. Docker), config lives there rather than ~/.claude.
   const configPath = CLAUDE_ROOT
-    ? path.join(CLAUDE_ROOT, 'claude-devtools-config.json')
+    ? path.join(CLAUDE_ROOT, 'agents-devtools-config.json')
     : undefined;
   await ConfigManager.initializeInstance(configPath);
 
@@ -108,8 +105,9 @@ async function start(): Promise<void> {
     logger.info(`Using CLAUDE_ROOT: ${CLAUDE_ROOT}`);
   }
 
-  const projectsDir = getProjectsBasePath();
-  const todosDir = getTodosBasePath();
+  // Resolve the projects/todos layout through the harness adapter seam
+  // (zero behavior change: the claude adapter reads the same override state).
+  const { projectsDir, todosDir } = harnessRegistry.sessionSource('claude');
 
   logger.info(`Projects directory: ${projectsDir}`);
   logger.info(`Todos directory: ${todosDir}`);
@@ -174,7 +172,7 @@ async function start(): Promise<void> {
   // Always print the URL regardless of log level so users know where to connect
   const displayHost = HOST === '0.0.0.0' || HOST === '::' ? 'localhost' : HOST;
   const urlHost = displayHost.includes(':') ? `[${displayHost}]` : displayHost;
-  console.log(`\n  claude-devtools running at http://${urlHost}:${port}\n`);
+  console.log(`\n  agents-devtools running at http://${urlHost}:${port}\n`);
 }
 
 async function shutdown(): Promise<void> {

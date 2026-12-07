@@ -21,7 +21,7 @@ describe('GitIdentityResolver', () => {
 
     fs.writeFileSync(
       path.join(mainRepoDir, '.git', 'config'),
-      '[remote "origin"]\n\turl = git@github.com:matt1398/claude-devtools.git\n'
+      '[remote "origin"]\n\turl = git@github.com:Alot1z/agents-devtools.git\n'
     );
 
     fs.mkdirSync(worktreeDir);

@@ -1,179 +1,123 @@
 <p align="center">
-  <img src="resources/claude.png" alt="Your Claude is coding blind" width="600" />
+  <img src="docs/assets/banner.png" alt="agents-devtools — the local flight recorder for coding agents" width="100%" />
 </p>
 
-<h1 align="center">claude-devtools</h1>
+<h1 align="center">agents-devtools</h1>
 
 <p align="center">
-  <strong>Your Claude is coding blind. See everything it did.</strong>
+  <strong>Every agent. Every turn. In plain sight.</strong>
 </p>
 
 <p align="center">
-  <sub>The debugging tool for Claude Code. Read session transcripts, inspect tool calls, track token usage — directly from the Claude Code logs on your machine.</sub>
+  <sub>A local-first session debugger for coding agents. Read Claude Code, Freebuff / CoS, Codex CLI and JSON/JSONL exports in one fast, inspectable interface.</sub>
 </p>
 
-
 <p align="center">
-  <a href="https://github.com/matt1398/claude-devtools/stargazers"><img src="https://img.shields.io/github/stars/matt1398/claude-devtools?style=flat-square&color=yellow&label=stars" alt="GitHub stars" /></a>&nbsp;
-  <a href="https://claude-dev.tools"><img src="https://img.shields.io/badge/Website-claude--dev.tools-blue?style=flat-square" alt="Website" /></a>&nbsp;
-  <a href="https://github.com/matt1398/claude-devtools/releases/latest"><img src="https://img.shields.io/github/v/release/matt1398/claude-devtools?style=flat-square&label=version&color=blue" alt="Latest Release" /></a>&nbsp;
-  <a href="https://github.com/matt1398/claude-devtools/releases"><img src="https://img.shields.io/github/downloads/matt1398/claude-devtools/total?style=flat-square&color=green" alt="Downloads" /></a>&nbsp;
-  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows%20%7C%20Docker-lightgrey?style=flat-square" alt="Platform" />&nbsp;
-  <a href="https://github.com/hesreallyhim/awesome-claude-code"><img src="https://awesome.re/mentioned-badge.svg" alt="Mentioned in Awesome Claude Code" /></a>
+  <a href="https://github.com/Alot1z/agents-devtools/stargazers"><img src="https://img.shields.io/github/stars/Alot1z/agents-devtools?style=flat-square&color=yellow&label=stars" alt="GitHub stars" /></a>&nbsp;
+  <a href="https://alot1z.github.io/agents-devtools/"><img src="https://img.shields.io/badge/Website-agents--devtools-c8ff5e?style=flat-square" alt="Website" /></a>&nbsp;
+  <a href="https://github.com/Alot1z/agents-devtools/blob/main/LICENSE"><img src="https://img.shields.io/github/license/Alot1z/agents-devtools?style=flat-square&color=blue" alt="MIT License" /></a>&nbsp;
+  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows%20%7C%20Docker-lightgrey?style=flat-square" alt="Platform" />
 </p>
 
 <br />
 
 <p align="center">
-  <a href="https://github.com/matt1398/claude-devtools/releases/latest">
-    <img src="https://img.shields.io/badge/macOS-Download-black?logo=apple&logoColor=white&style=flat" alt="Download for macOS" height="30" />
+  <a href="#build-from-source">
+    <img src="https://img.shields.io/badge/Build_from_source-black?logo=gnubash&logoColor=white&style=flat" alt="Build from source" height="30" />
   </a>&nbsp;&nbsp;
-  <a href="https://github.com/matt1398/claude-devtools/releases/latest">
-    <img src="https://img.shields.io/badge/Linux-Download-FCC624?logo=linux&logoColor=black&style=flat" alt="Download for Linux" height="30" />
-  </a>&nbsp;&nbsp;
-  <a href="https://github.com/matt1398/claude-devtools/releases/latest">
-    <img src="https://img.shields.io/badge/Windows-Download-0078D4?logo=windows&logoColor=white&style=flat" alt="Download for Windows" height="30" />
-  </a>&nbsp;&nbsp;
-  <a href="#docker--standalone-deployment">
+  <a href="#docker--standalone">
     <img src="https://img.shields.io/badge/Docker-Deploy-2496ED?logo=docker&logoColor=white&style=flat" alt="Deploy with Docker" height="30" />
   </a>&nbsp;&nbsp;
-  <a href="#installation">
-    <img src="https://img.shields.io/badge/Homebrew-Install-FBB040?logo=homebrew&logoColor=white&style=flat" alt="Install with Homebrew" height="30" />
+  <a href="https://alot1z.github.io/agents-devtools/">
+    <img src="https://img.shields.io/badge/Website-agents--devtools-c8ff5e?style=flat" alt="Website" height="30" />
   </a>
 </p>
 
-<br />
-
-<p align="center">
-  <video src="https://github.com/user-attachments/assets/2b420b2c-c4af-4d10-a679-c83269f8ee99">
-    Your browser does not support the video tag.
-  </video>
-</p>
-
 ---
 
-## The Problem
+## One window into every coding agent
 
-**Claude Code started hiding what it does.**
+`agents-devtools` is a rebuilt, multi-harness fork of [claude-devtools](https://github.com/matt1398/claude-devtools). The original interface and Claude Code deep-dive are still here. The difference is the seam underneath it: session discovery, parsing and tool normalization now run through harness adapters, so the same transcript UI can also read other agents' local stores.
 
-Since [v2.1.20](https://symmetrybreak.ing/blog/claude-code-is-being-dumbed-down/), Claude Code replaced detailed output with opaque summaries. `Read 3 files`. `Searched for 1 pattern`. `Edited 2 files`. No file paths. No content. No line numbers. The [community backlash was immediate](https://news.ycombinator.com/item?id=46978710).
+Everything is local and read-only. No wrappers, no API keys, no telemetry, no cloud round trip.
 
-But the problem goes deeper than collapsed file paths:
+| Harness | Status | Where it reads from |
+|---|---|---|
+| **Claude Code** | Supported, unchanged | `~/.claude/projects/**/*.jsonl` |
+| **Freebuff / CoS** | Supported, read-only | `~/.config/freebuff-desktop/projects/*/desktop-v2.db` |
+| **Codex CLI** | Supported, read-only | `~/.codex/sessions/**/rollout-*.jsonl` |
+| **JSON / JSONL exports** | Supported, configurable | Any local folder, with or without a field map |
+| **Gemini CLI** | Detection only | Root probe; no reader yet |
+| **Continue** | Detection only | Root probe; no reader yet |
+| **OpenCode** | Detection only | Root probe; no reader yet |
+| **DeepSeek Harness** | Detection only | Root probe; no reader yet |
 
-- **Thinking steps** — Claude's chain-of-thought reasoning is completely invisible in the terminal
-- **Tool call details** — you see a one-line summary, not the actual input/output
-- **Subagent activity** — agents spawn agents, but you only see the final result
-- **Context window** — a three-segment progress bar with no breakdown of what's consuming your tokens
-- **Team coordination** — teammate messages, task delegation, shutdown requests — all buried
+The full harness contract, storage formats and limitations live in [HARNESS-ADAPTERS.md](HARNESS-ADAPTERS.md) and the [harness matrix](docs/HARNESS-MATRIX.md).
 
-The only workaround is `--verbose`, which dumps raw JSON, internal system prompts, and thousands of lines of noise. **There is no middle ground.**
+## What it shows
 
-## The Solution
+| The terminal hides | agents-devtools reveals |
+|---|---|
+| `Read 3 files` | Exact paths, syntax-highlighted contents and line numbers |
+| `Searched for 1 pattern` | The regex, matching files and matched lines |
+| `Edited 2 files` | Inline diffs with additions and removals |
+| A three-segment context bar | Per-turn attribution across context categories, including compaction |
+| Collapsed subagent output | Full trees with tool traces, tokens, duration and cost |
+| Nothing about thinking | Extended thinking, visible and inspectable |
+| Raw `--verbose` JSON | A structured, filterable, navigable transcript |
+| Wrapped terminal copy | Selectable messages and one-click Markdown / JSON / text export |
 
-**claude-devtools is the debugging tool for Claude Code.** It reads the Claude Code logs and session transcripts already saved to `~/.claude/` on your machine, and reconstructs *everything*.
+### Core features
 
-| What the terminal hides | What claude-devtools shows |
-|------------------------|---------------------------|
-| `Read 3 files` | Exact file paths, syntax-highlighted content with line numbers |
-| `Searched for 1 pattern` | The regex pattern, every matching file, matched lines |
-| `Edited 2 files` | Inline diffs with added/removed highlighting |
-| Three-segment context bar | Per-turn token attribution across 7 categories with compaction visualization |
-| Collapsed subagent output | Full execution trees per agent with tool traces, tokens, duration, cost |
-| Nothing about thinking | Extended thinking content, fully visible |
-| `--verbose` JSON dump | Structured, filterable, navigable interface — no noise |
-| Per-project Claude memory hidden in `~/.claude/projects/.../memory/` | `MEMORY.md` rendered as a clickable index of layers; open any layer in your editor |
-| Copy from terminal = wrapped lines, ANSI codes, broken Markdown | Real selectable text, one-click copy on every message and code block |
+- **Multi-harness transcripts** — session headers name their source; Freebuff and Codex sessions never masquerade as Claude.
+- **Tool inspector** — dedicated Read, Edit, Bash and generic tool viewers, plus the raw input when a normalized name would hide information.
+- **Single-agent Task cards** — a one-agent `spawn_agents` call maps to the familiar `Task` card, preserving `__originalTool` and `__originalInput`.
+- **Context reconstruction** — see what is in the window, what was compacted away, and what each turn actually costs.
+- **Project memory** — browse `MEMORY.md` layers with frontmatter, wikilinks and an “Open in…” launcher.
+- **SSH sessions** — inspect a remote machine's Claude sessions using your existing SSH config.
+- **Notifications** — triggers for errors, `.env` access, token thresholds and custom regexes.
+- **Command palette and split panes** — cross-session search with `Ctrl/Cmd+K`, and multiple sessions side by side.
+- **Read-only by construction** — harness stores are opened read-only; the app never edits another agent's data.
 
-**Zero configuration. No API keys. No wrappers. Works with every session you've ever run.**
+## Why a fork?
 
-> [!TIP]
-> If claude-devtools saves you time debugging Claude Code, **leaving a ⭐ on the repo** is the single best way to support the project — it helps other developers find it.
+The upstream project is an excellent Claude Code debugger. This fork keeps that foundation and extends it for people who use more than one coding agent:
 
----
+1. **Harness seam** — one registry and adapter contract owns root discovery, parsing and normalization.
+2. **Additional stores** — Freebuff / CoS SQLite, Codex rollouts, and generic JSON / JSONL folders.
+3. **Settings control** — every configurable source has a live row, enable state and root override in Settings → Harnesses.
+4. **Honest detection** — installed harnesses without a verified reader appear as detection-only rows instead of pretending to work.
+5. **Rebranded identity** — `agents-devtools` throughout the app, package, docs, Docker image and release pipeline.
 
-## Installation
+The Claude adapter remains behavior-compatible with the upstream app. The fork is independent and is not affiliated with Anthropic or the upstream maintainers; Claude Code is a product of Anthropic.
 
-### Homebrew (macOS)
+## Install
+
+### Build from source
+
+**Prerequisites:** Node.js 20+, pnpm 10+
 
 ```bash
-brew install --cask claude-devtools
+git clone https://github.com/Alot1z/agents-devtools.git
+cd agents-devtools
+pnpm install
+pnpm dev
 ```
 
-### Direct Download
+| Command | Description |
+|---|---|
+| `pnpm dev` | Development with hot reload |
+| `pnpm build` | Production build |
+| `pnpm typecheck` | TypeScript check |
+| `pnpm test` | Full Vitest suite |
+| `pnpm check` | Typecheck + lint + test + build |
+| `pnpm dist:mac` / `dist:win` / `dist:linux` | Platform installers |
 
-| Platform | Download | Notes |
-|----------|----------|-------|
-| **macOS** (Apple Silicon) | [`.dmg`](https://github.com/matt1398/claude-devtools/releases/latest) | Download the `arm64` asset. Drag to Applications. On first launch: right-click → Open |
-| **macOS** (Intel) | [`.dmg`](https://github.com/matt1398/claude-devtools/releases/latest) | Download the `x64` asset. Drag to Applications. On first launch: right-click → Open |
-| **Linux** | [`.AppImage` / `.deb` / `.rpm` / `.pacman`](https://github.com/matt1398/claude-devtools/releases/latest) | Choose the package format for your distro |
-| **Windows** | [`.exe`](https://github.com/matt1398/claude-devtools/releases/latest) | Standard installer. May trigger SmartScreen — click "More info" → "Run anyway" |
-| **Docker** | `docker compose up` | Open `http://localhost:3456`. See [Docker deployment](#docker--standalone-deployment) |
+Prebuilt installers are not published on this fork yet. The release workflow is configured for `v*` tags; until a tagged build is published, use the source or Docker path below.
 
----
+### Docker / standalone
 
-## Key Features
-
-### [Context Reconstruction](https://claude-dev.tools/docs/token-usage)
-
-<img width="100%" alt="context" src="https://github.com/user-attachments/assets/9ff4a5a7-bcf6-47fb-8ca5-d4021540804b" />
-
-Per-turn token attribution across 7 categories — **CLAUDE.md** (global, project, directory), **skills**, **@-mentioned files**, **tool I/O**, **thinking**, **team overhead**, **user text**. See exactly what's in the context window at any point.
-
-### [Terminal-Friendly Copy & Paste](https://claude-dev.tools/docs/copy-paste)
-
-<video src="https://github.com/user-attachments/assets/976dfc47-4d3c-4539-9be2-218037b3dc37" controls="controls" muted="muted" style="max-width: 100%;"></video>
-
-Copying Claude Code output from the terminal mangles it — selection wraps at the terminal width, ANSI color codes leak into the clipboard, and code blocks lose their Markdown formatting. claude-devtools renders every message, tool call, and output as **real selectable text** with **one-click copy** on every code block, plus full-session **export to Markdown / JSON / plain text**.
-
-### [Project Memory](https://claude-dev.tools/docs/memory)
-
-<img width="100%" alt="Project memory viewer with layer list, frontmatter card, and Open-in launcher" src="public/memory.png" />
-
-Claude Code stores per-project memory at `~/.claude/projects/<project>/memory/` — a `MEMORY.md` index plus one `.md` file per layer (working style, architecture notes, etc.). claude-devtools surfaces this as a sidebar entry that opens a dedicated pane: layer list on the left, full markdown rendering on the right with frontmatter shown as a metadata card, Obsidian-style `[[wikilinks]]` for cross-layer navigation, and an icon-driven "Open in…" launcher that hands any layer (or the whole memory folder) off to Finder/Explorer, Cursor, VS Code, Zed, Xcode, iTerm, Ghostty, Terminal — or copies the absolute path.
-
-### [Team & Subagent Trees](https://claude-dev.tools/docs/subagents)
-
-Isolated execution trees per agent with tool traces, token metrics, duration, and cost. Nested agents render recursively.
-
-### [Tool Call Inspector](https://claude-dev.tools/docs/tool-calls)
-
-Every tool call expanded with specialized viewers — syntax-highlighted Read calls, inline Edit diffs, Bash output, and full subagent trees.
-
-
-### [SSH Remote Sessions](https://claude-dev.tools/docs/ssh-remote)
-
-Inspect sessions on any remote machine over SSH. Reads `~/.ssh/config`, supports agent forwarding and key auth.
-
-### [Compaction Visualization](https://claude-dev.tools/docs/compaction)
-
-<video src="https://github.com/user-attachments/assets/25281f09-05ed-4f81-97bc-7b1754b08b06" controls="controls" muted="muted" style="max-width: 100%;"></video>
-
-See the moment your context hits the limit. Visualizes how context fills, compresses, and refills — so you know exactly what was lost. ([Why did Claude forget? — debugging walkthrough](https://claude-dev.tools/docs/why-claude-forgot))
-
-### [Notification Triggers](https://claude-dev.tools/docs/notifications)
-
-<video src="https://github.com/user-attachments/assets/3b07b3b4-57af-49ed-9539-be7c56a244f5" controls="controls" muted="muted" style="max-width: 100%;"></video>
-
-System notifications for `.env` access, tool errors, high token usage, and custom regex patterns on any field.
-
-
-### Command Palette & Multi-Pane Layout
-
-**Cmd+K** for cross-session search. Open multiple sessions side-by-side with drag-and-drop tabs.
-
-📖 **Full documentation:** [claude-dev.tools/docs](https://claude-dev.tools/docs) · **Copy from Claude Code:** [claude-dev.tools/docs/copy-paste](https://claude-dev.tools/docs/copy-paste) · **JSONL format reference:** [claude-dev.tools/docs/jsonl-format](https://claude-dev.tools/docs/jsonl-format) · **`claude --verbose` comparison:** [claude-dev.tools/docs/verbose-vs-devtools](https://claude-dev.tools/docs/verbose-vs-devtools)
-
----
-
-## Not a Wrapper
-
-claude-devtools does **not** wrap, modify, or interfere with Claude Code. It reads session logs that already exist on your machine. Works with sessions from the terminal, IDEs, or any tool that uses Claude Code.
-
----
-
-## Docker / Standalone Deployment
-
-Run without Electron — in Docker, on a remote server, or anywhere Node.js runs.
+Run the same UI without Electron, in Docker or on a headless machine:
 
 ```bash
 docker compose up
@@ -183,78 +127,101 @@ docker compose up
 Or manually:
 
 ```bash
-docker build -t claude-devtools .
-docker run -p 3456:3456 -v ~/.claude:/data/.claude:ro claude-devtools
+docker build -t agents-devtools .
+docker run -p 3456:3456 -v ~/.claude:/data/.claude:ro agents-devtools
 ```
 
 | Variable | Default | Description |
-|----------|---------|-------------|
-| `CLAUDE_ROOT` | `~/.claude` | Path to the `.claude` data directory |
+|---|---|---|
+| `CLAUDE_ROOT` | `~/.claude` | Path to the Claude data directory |
 | `HOST` | `0.0.0.0` | Bind address |
 | `PORT` | `3456` | Listen port |
 
-The standalone server has **zero** outbound network calls. For maximum isolation: `docker run --network none -p 3456:3456 -v ~/.claude:/data/.claude:ro claude-devtools`. See [SECURITY.md](SECURITY.md).
+The standalone server makes no outbound calls of its own. For maximum isolation, add `--network none`.
 
----
+## Harness configuration
 
-## Development
+Open **Settings → Harnesses**. The page lists every registered source, its availability and project count:
 
-<details>
-<summary><strong>Build from source</strong></summary>
+- **Claude Code** — always on; its root is configured in General settings.
+- **Freebuff / CoS** and **Codex CLI** — enable/disable and optional root override.
+- **JSONL exports** — the base row is a container; each profile or root override appears beneath it with its own count and control.
+- **Detection-only rows** — display a probed root and “no reader yet”; they cannot be enabled because no reader exists.
 
-<br />
+A JSON / JSONL profile is data, not code:
 
-**Prerequisites:** Node.js 20+, pnpm 10+
-
-```bash
-git clone https://github.com/matt1398/claude-devtools.git
-cd claude-devtools
-pnpm install
-pnpm dev
+```json
+{
+  "id": "acme",
+  "name": "Acme sessions",
+  "rootPath": "D:\\acme\\sessions",
+  "format": "jsonl",
+  "sessionGrouping": "field",
+  "fieldMap": {
+    "sessionId": "meta.thread",
+    "timestamp": "ts",
+    "role": "speaker",
+    "text": "message.text"
+  }
+}
 ```
 
-| Command | Description |
-|---------|-------------|
-| `pnpm dev` | Development with hot reload |
-| `pnpm build` | Production build |
-| `pnpm typecheck` | TypeScript type checking |
-| `pnpm test` | Run all tests |
-| `pnpm check` | Full quality gate (types + lint + test + build) |
+See [the profile contract](docs/HARNESS-MATRIX.md#generic-jsonjsonl-profile-contract) for the full field map.
 
-</details>
+## Configuration and data
 
----
+- Configuration: `~/.claude/agents-devtools-config.json`
+- Notifications: `~/.claude/agents-devtools-notifications.json`
+- Existing `claude-devtools-*` config and notification files are read once and migrated automatically.
+- Claude sessions: `~/.claude/projects/`
+- Freebuff / CoS and Codex stores are opened read-only.
 
-## Community
+No session data is uploaded. The only automatic network request is the GitHub Releases update check in the Electron build; SSH is user-initiated.
 
-- **Discussions** — share ideas, ask questions, and read what others are doing in [GitHub Discussions](https://github.com/matt1398/claude-devtools/discussions).
-- **Issues** — bug reports and feature requests in [GitHub Issues](https://github.com/matt1398/claude-devtools/issues).
-- **Changelog** — every release is documented in [CHANGELOG.md](CHANGELOG.md) and on [claude-dev.tools/changelog](https://claude-dev.tools/changelog).
+## Architecture
 
-## Contributing
+```text
+Harness adapter
+  ├─ identity + discoverRoot()
+  ├─ sessionSource()
+  └─ createStores()
+        ↓
+HarnessAggregator ── project/session routing, search, descriptors
+        ↓
+ProjectScanner / SessionParser / FileWatcher / IPC
+        ↓
+React renderer: dashboard, transcript, context, tools, Task cards
+```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines. Please read our [Code of Conduct](CODE_OF_CONDUCT.md).
+- `src/main/harness/` — adapters, registry, stores, normalizers
+- `src/main/services/discovery/HarnessAggregator.ts` — the store/index seam
+- `src/renderer/components/settings/sections/HarnessesSection.tsx` — Settings rows and profile editor
+- `src/main/harness/DESIGN.md` and `REGISTERED.md` — implementation decisions and registered sources
 
-## Security
+## Documentation
 
-IPC handlers validate all inputs with strict path containment checks. File reads are constrained to the project root and `~/.claude`. See [SECURITY.md](SECURITY.md).
+- [Harness adapters and limitations](HARNESS-ADAPTERS.md)
+- [Harness matrix](docs/HARNESS-MATRIX.md)
+- [Website](https://alot1z.github.io/agents-devtools/)
+- [Changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md)
+- [Security](SECURITY.md)
 
-## License
+The website is static in `docs/` and deployed by [the Pages workflow](.github/workflows/pages.yml), which enables Pages on its first run. Pushes to `main` publish it at <https://alot1z.github.io/agents-devtools/>. If repository policy blocks automatic enablement, set **Settings → Pages → Build and deployment** to **GitHub Actions** once.
 
-[MIT](LICENSE)
+## Development quality gate
 
----
+```bash
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+```
 
-## Star History
+Tests use generated fixture SQLite databases and JSON/JSONL files in the OS temp directory. Nothing in the test suite reads or writes a real harness store.
 
-<a href="https://www.star-history.com/#matt1398/claude-devtools&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=matt1398/claude-devtools&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=matt1398/claude-devtools&type=Date" />
-    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=matt1398/claude-devtools&type=Date" />
-  </picture>
-</a>
+## Upstream and license
 
-<p align="center">
-  <sub>Found this useful? <a href="https://github.com/matt1398/claude-devtools">⭐ Star the repo</a> — it&rsquo;s the easiest way to help other developers discover claude-devtools.</sub>
-</p>
+This project is a fork of [claude-devtools](https://github.com/matt1398/claude-devtools), released under the MIT license. The original copyright notice is preserved in [LICENSE](LICENSE). The fork's own changes are also MIT-licensed.
+
+If you need the original Claude-only tool, use the upstream project. If you want a local session debugger that can see multiple agents, you are in the right place.

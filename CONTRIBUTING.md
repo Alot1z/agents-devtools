@@ -1,20 +1,23 @@
 # Contributing
 
-Thanks for contributing to claude-devtools.
+Thanks for contributing to agents-devtools.
 
 ## Project Philosophy & Scope
 
-claude-devtools exists to make the invisible parts of Claude Code visible — the token flows, context injections, tool executions, and session dynamics that are otherwise hidden behind the CLI. It is not a general-purpose dashboard or an IDE.
+agents-devtools exists to make the invisible parts of coding-agent sessions visible — the token flows, context injections, tool executions and session dynamics that are otherwise hidden behind a CLI. It is not a general-purpose dashboard or an IDE.
 
 Our priorities:
 
-1. **Parity with Claude Code** — When Claude Code ships new capabilities (agent teams, context tracking, new tool types), we adopt them quickly so users always have full visibility.
-2. **Context engineering insight** — Features that help users understand *what* is consuming their context window, *how* tokens flow through a session, and *where* to optimize. If it doesn't help someone make better decisions about their Claude Code usage, it probably doesn't belong here.
+1. **Harness fidelity** — Each adapter must represent its store honestly. When a harness ships a new capability or changes its schema, keep the reader and the Settings surface in sync.
+2. **Context engineering insight** — Features that help users understand *what* is consuming their context window, *how* tokens flow through a session, and *where* to optimize. If it doesn't help someone make better decisions about their agent usage, it probably doesn't belong here.
 3. **Stability over novelty** — A reliable, fast tool for professional workflows. We'd rather do fewer things well than many things poorly.
 
+Harness work must preserve the separation between discovery, storage parsing and renderer normalization. A new reader that bypasses the adapter contract is not mergeable, even if it works on one local file.
+
 **What we generally do not accept:**
-- Large custom features that don't directly serve context visibility or Claude Code parity.
+- Large custom features that don't directly serve session visibility or harness fidelity.
 - Speculative features that add maintenance burden without solving a concrete problem users face today.
+- Detection-only roots presented as supported readers.
 - PRs that significantly expand scope without prior discussion in an Issue.
 
 If you're considering a non-trivial contribution, **open an Issue first** to check alignment with the current roadmap. This saves everyone time and keeps the project focused.
@@ -22,7 +25,7 @@ If you're considering a non-trivial contribution, **open an Issue first** to che
 ## Prerequisites
 - Node.js 20+
 - pnpm 10+
-- macOS or Windows
+- macOS, Linux or Windows
 
 ## Setup
 ```bash

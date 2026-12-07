@@ -4,6 +4,7 @@ import { COLOR_TEXT_MUTED, COLOR_TEXT_SECONDARY } from '@renderer/constants/cssV
 import { useTabUI } from '@renderer/hooks/useTabUI';
 import { useStore } from '@renderer/store';
 import { enhanceAIGroup, type PrecedingSlashInfo } from '@renderer/utils/aiGroupEnhancer';
+import { harnessLabel } from '@renderer/utils/harnessLabel';
 import { extractSlashInfo, isCommandContent } from '@shared/utils/contentSanitizer';
 import { getModelColorClass } from '@shared/utils/modelParser';
 import { estimateTokens } from '@shared/utils/tokenFormatting';
@@ -115,7 +116,8 @@ function containsToolUseId(items: AIGroupDisplayItem[], toolUseId: string): bool
  *
  * Features:
  * - Card container with subtle zinc styling
- * - Clickable header with Bot icon, "Claude" label, and items summary
+ * - Clickable header with Bot icon, the session's harness label (Claude by
+ *   default), and items summary
  * - LastOutputDisplay: Always visible last output (text or tool result)
  * - DisplayItemList: Shows items when expanded with inline expansion support
  * - Manages local expansion state and inline item expansion
@@ -140,6 +142,13 @@ const AIChatGroupInner = ({
   const projectRoot = useStore((s) => {
     const td = tabId ? s.tabSessionData[tabId] : null;
     return (td?.sessionDetail ?? s.sessionDetail)?.session?.projectPath;
+  });
+  // The transcript header names its source. Claude is the default and stays
+  // unlabelled; store-backed sessions (Freebuff, Codex, JSONL) must not present
+  // themselves as Claude.
+  const sessionHarnessName = useStore((s) => {
+    const td = tabId ? s.tabSessionData[tabId] : null;
+    return harnessLabel((td?.sessionDetail ?? s.sessionDetail)?.session?.harness) ?? 'Claude';
   });
   const isSessionOngoing = useStore((s) => {
     const id = s.selectedSessionId;
@@ -410,7 +419,7 @@ const AIChatGroupInner = ({
               className="shrink-0 text-xs font-semibold"
               style={{ color: COLOR_TEXT_SECONDARY }}
             >
-              Claude
+              {sessionHarnessName}
             </span>
 
             {/* Main agent model */}

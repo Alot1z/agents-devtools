@@ -10,14 +10,15 @@
  * - Detect errors in changed session files and notify NotificationManager
  */
 
+import { claudeAdapter } from '@main/harness';
 import { type FileChangeEvent, type ParsedMessage } from '@main/types';
 import { parseJsonlFile, parseJsonlLine } from '@main/utils/jsonl';
-import { getProjectsBasePath, getTodosBasePath } from '@main/utils/pathDecoder';
 import { createLogger } from '@shared/utils/logger';
 import { EventEmitter } from 'events';
 import * as fs from 'fs';
 import * as path from 'path';
 
+import { type HarnessAggregator } from '../discovery/HarnessAggregator';
 import { projectPathResolver } from '../discovery/ProjectPathResolver';
 import { type ProjectScanner } from '../discovery/ProjectScanner';
 import { errorDetector } from '../error/ErrorDetector';
@@ -78,6 +79,14 @@ export class FileWatcher extends EventEmitter {
   private static readonly SSH_POLL_INTERVAL_MS = 3000;
   /** Guard to prevent overlapping SSH polling runs */
   private pollingInProgress = false;
+  /** Store-backed harnesses polled by change token (no fs.watch on SQLite) */
+  private harnessAggregator: HarnessAggregator | null = null;
+  private harnessPollTimer: NodeJS.Timeout | null = null;
+  private harnessTokens = new Map<string, number>();
+  /** True after the first successful token poll (baseline established) */
+  private harnessPollPrimed = false;
+  /** Polling interval for store-backed harnesses */
+  private static readonly HARNESS_POLL_INTERVAL_MS = 4000;
   /** Indicates whether the first polling baseline snapshot has completed */
   private sshPollPrimed = false;
   /** Track file sizes for SSH polling change detection */
@@ -96,8 +105,8 @@ export class FileWatcher extends EventEmitter {
     fsProvider?: FileSystemProvider
   ) {
     super();
-    this.projectsPath = projectsPath ?? getProjectsBasePath();
-    this.todosPath = todosPath ?? getTodosBasePath();
+    this.projectsPath = projectsPath ?? claudeAdapter.sessionSource().projectsDir;
+    this.todosPath = todosPath ?? claudeAdapter.sessionSource().todosDir;
     this.dataCache = dataCache;
     this.fsProvider = fsProvider ?? new LocalFileSystemProvider();
   }
@@ -115,6 +124,85 @@ export class FileWatcher extends EventEmitter {
    */
   setProjectScanner(scanner: ProjectScanner): void {
     this.projectScanner = scanner;
+  }
+
+  /**
+   * Sets the harness aggregator. Its change tokens are polled while watching.
+   */
+  setHarnessAggregator(aggregator: HarnessAggregator): void {
+    this.harnessAggregator = aggregator;
+  }
+
+  // ===========================================================================
+  // Store-backed harness polling
+  // ===========================================================================
+
+  /**
+   * Forgets harness change tokens after configuration changes, so the next
+   * poll re-establishes a baseline instead of replaying the old source.
+   */
+  resetHarnessTokens(): void {
+    this.harnessTokens.clear();
+    this.harnessPollPrimed = false;
+  }
+
+  /**
+   * Polls harness stores for changed projects. SQLite databases do not emit
+   * reliable fs.watch events (WAL mode, separate -wal file), so a cheap token
+   * check is used instead.
+   */
+  private startHarnessPolling(): void {
+    if (!this.harnessAggregator || this.harnessPollTimer) {
+      return;
+    }
+    this.harnessPollTimer = setInterval(() => {
+      void this.pollHarnessChanges();
+    }, FileWatcher.HARNESS_POLL_INTERVAL_MS);
+    void this.pollHarnessChanges();
+  }
+
+  private async pollHarnessChanges(): Promise<void> {
+    const aggregator = this.harnessAggregator;
+    if (!aggregator || !this.isWatching || this.disposed) {
+      return;
+    }
+
+    let tokens: { projectId: string; harnessId: string; token: number }[];
+    try {
+      tokens = await aggregator.listChangeTokens();
+    } catch (error) {
+      logger.debug(
+        `Harness token poll failed: ${error instanceof Error ? error.message : String(error)}`
+      );
+      return;
+    }
+
+    for (const entry of tokens) {
+      const previous = this.harnessTokens.get(entry.projectId);
+      const isNew = previous === undefined;
+      this.harnessTokens.set(entry.projectId, entry.token);
+
+      // The first poll establishes a baseline. After that, a project id that
+      // was never seen is a newly created harness project and must reach the
+      // sidebar without waiting for a manual refresh.
+      if (isNew && !this.harnessPollPrimed) {
+        continue;
+      }
+      if (!isNew && previous === entry.token) {
+        continue;
+      }
+
+      this.dataCache.invalidateProject(entry.projectId);
+      this.emit('file-change', {
+        type: 'change',
+        path: entry.projectId,
+        projectId: entry.projectId,
+        isSubagent: false,
+      });
+      logger.info(`FileWatcher: harness change (${entry.harnessId}) - ${entry.projectId}`);
+    }
+
+    this.harnessPollPrimed = true;
   }
 
   /**
@@ -152,6 +240,7 @@ export class FileWatcher extends EventEmitter {
       logger.error('Error seeding active session files:', err);
     });
     this.startCatchUpTimer();
+    this.startHarnessPolling();
   }
 
   /**
@@ -159,6 +248,11 @@ export class FileWatcher extends EventEmitter {
    */
   stop(): void {
     this.isWatching = false;
+
+    if (this.harnessPollTimer) {
+      clearInterval(this.harnessPollTimer);
+      this.harnessPollTimer = null;
+    }
 
     if (this.retryTimer) {
       clearTimeout(this.retryTimer);

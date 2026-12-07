@@ -1,20 +1,20 @@
 {
-  "name": "claude-devtools",
+  "name": "agents-devtools",
   "type": "module",
-  "version": "0.1.0",
-  "description": "Desktop app that visualizes Claude Code session execution — explore conversations, track context usage, and analyze tool calls",
+  "version": "0.5.0",
+  "description": "Local-first desktop and browser UI for inspecting coding-agent sessions across Claude Code, Freebuff/CoS, Codex CLI and JSON/JSONL exports",
   "license": "MIT",
   "author": {
-    "name": "claude-devtools contributors",
-    "email": "matt1398@users.noreply.github.com"
+    "name": "agents-devtools contributors",
+    "url": "https://github.com/Alot1z/agents-devtools"
   },
-  "homepage": "https://github.com/matt1398/claude-devtools",
+  "homepage": "https://alot1z.github.io/agents-devtools/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/matt1398/claude-devtools.git"
+    "url": "https://github.com/Alot1z/agents-devtools.git"
   },
   "bugs": {
-    "url": "https://github.com/matt1398/claude-devtools/issues"
+    "url": "https://github.com/Alot1z/agents-devtools/issues"
   },
   "main": "dist-electron/main/index.cjs",
   "scripts": {
@@ -114,8 +114,8 @@
     "vitest": "^3.1.4"
   },
   "build": {
-    "appId": "com.claudecode.context",
-    "productName": "claude-devtools",
+    "appId": "io.github.alot1z.agentsdevtools",
+    "productName": "agents-devtools",
     "directories": {
       "output": "release"
     },

@@ -7,7 +7,8 @@ import { useStore } from '../store';
 type Theme = 'dark' | 'light' | 'system';
 type ResolvedTheme = 'dark' | 'light';
 
-const THEME_CACHE_KEY = 'claude-devtools-theme-cache';
+const THEME_CACHE_KEY = 'agents-devtools-theme-cache';
+const LEGACY_THEME_CACHE_KEY = 'claude-devtools-theme-cache';
 
 /**
  * Hook to manage theme state and application.
@@ -31,7 +32,8 @@ export function useTheme(): {
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() => {
     // Initialize from cache to prevent flash
     try {
-      const cached = localStorage.getItem(THEME_CACHE_KEY);
+      const cached =
+        localStorage.getItem(THEME_CACHE_KEY) ?? localStorage.getItem(LEGACY_THEME_CACHE_KEY);
       if (cached === 'light') return 'light';
     } catch {
       // localStorage may not be available

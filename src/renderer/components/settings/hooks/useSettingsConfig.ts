@@ -64,7 +64,7 @@ interface UseSettingsConfigReturn {
   updateConfig: (
     section: keyof AppConfig,
     data: Partial<AppConfig[keyof AppConfig]>
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   ignoredRepositoryItems: RepositoryDropdownItem[];
   excludedRepositoryIds: string[];
   isSnoozed: boolean;
@@ -114,7 +114,10 @@ export function useSettingsConfig(): UseSettingsConfigReturn {
 
   // Update a config section with optimistic update for immediate UI feedback
   const updateConfig = useCallback(
-    async (section: keyof AppConfig, data: Partial<AppConfig[keyof AppConfig]>) => {
+    async (
+      section: keyof AppConfig,
+      data: Partial<AppConfig[keyof AppConfig]>
+    ): Promise<boolean> => {
       // Optimistic update - immediately reflect the change in UI
       setOptimisticConfig((prev) => {
         if (!prev) return prev;
@@ -134,10 +137,12 @@ export function useSettingsConfig(): UseSettingsConfigReturn {
         setOptimisticConfig(updatedConfig);
         // Update global store so other components (like useTheme) see the change
         setStoreState({ appConfig: updatedConfig });
+        return true;
       } catch (err) {
         // Revert optimistic update on error
         setOptimisticConfig(config);
         setError(err instanceof Error ? err.message : 'Failed to save settings');
+        return false;
       } finally {
         setSaving(false);
       }

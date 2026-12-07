@@ -81,6 +81,16 @@ export interface NotificationsAPI {
 /**
  * Config API exposed via preload.
  */
+/**
+ * Harness-source API exposed via preload (Settings -> Harnesses).
+ */
+export interface HarnessAPI {
+  list: () => Promise<HarnessDescriptor[]>;
+}
+
+/**
+ * Config API exposed via preload.
+ */
 export interface ConfigAPI {
   get: () => Promise<AppConfig>;
   update: (section: string, data: object) => Promise<AppConfig>;
@@ -349,6 +359,28 @@ export interface HttpServerAPI {
 /**
  * Complete Electron API exposed to the renderer process via preload script.
  */
+/**
+ * A session source the app can read, as shown in Settings -> Harnesses.
+ */
+export interface HarnessDescriptor {
+  /** Adapter id (`claude`, `freebuff`, `codex`) or store id (`jsonl:<profile>`) */
+  id: string;
+  /** Display name */
+  name: string;
+  /** `files` for the built-in Claude tree, `store` for readable adapters, `detected` for probe-only harnesses */
+  kind: 'files' | 'store' | 'detected';
+  /** Configured root or adapter default */
+  root: string;
+  /** Whether the harness is enabled in config */
+  enabled: boolean;
+  /** Whether the root currently exists and is readable */
+  available: boolean;
+  /** Projects currently visible from this harness */
+  projectCount: number;
+  /** Human-readable location hint */
+  detail?: string;
+}
+
 export interface ElectronAPI {
   getAppVersion: () => Promise<string>;
   getProjects: () => Promise<Project[]>;
@@ -427,6 +459,8 @@ export interface ElectronAPI {
   notifications: NotificationsAPI;
 
   // Config API
+  /** Present in Electron; absent in browser mode (Settings is Electron-only) */
+  harnesses?: HarnessAPI;
   config: ConfigAPI;
 
   // Deep link navigation

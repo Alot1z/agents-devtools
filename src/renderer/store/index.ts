@@ -241,6 +241,28 @@ export function initializeNotificationListeners(): () => void {
       }
 
       const state = useStore.getState();
+
+      // A harness (or Claude) project that did not exist when the sidebar was
+      // last loaded cannot be refreshed per project; reload the project lists.
+      if (!event.isSubagent && event.projectId) {
+        const eventBaseId = getBaseProjectId(event.projectId);
+        const isKnownProject =
+          state.projects.some(
+            (project) =>
+              project.id === event.projectId || getBaseProjectId(project.id) === eventBaseId
+          ) ||
+          state.repositoryGroups.some((group) =>
+            group.worktrees.some(
+              (worktree) =>
+                worktree.id === event.projectId || getBaseProjectId(worktree.id) === eventBaseId
+            )
+          );
+        if (!isKnownProject) {
+          void state.fetchProjects();
+          void state.fetchRepositoryGroups();
+        }
+      }
+
       const selectedProjectId = state.selectedProjectId;
       const selectedProjectBaseId = getBaseProjectId(selectedProjectId);
       const eventProjectBaseId = getBaseProjectId(event.projectId);

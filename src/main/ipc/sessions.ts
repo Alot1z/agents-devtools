@@ -218,17 +218,15 @@ async function handleGetSessionDetail(
     const safeSessionId = validatedSession.value!;
     const cacheKey = DataCache.buildKey(safeProjectId, safeSessionId);
 
-    // Stat the JSONL file so we can fingerprint the cache entry.
-    // Without this, a missed FileWatcher event leaves a stale cache entry
-    // that survives manual refresh for up to 10 minutes (the TTL).
-    let fingerprint: string | undefined;
-    try {
-      const filePath = projectScanner.getSessionPath(safeProjectId, safeSessionId);
-      const stats = await projectScanner.getFileSystemProvider().stat(filePath);
-      fingerprint = `${stats.mtimeMs}-${stats.size}`;
-    } catch {
-      // Stat failure is non-fatal — fall through to the existence check below.
-    }
+    // Fingerprint the session source so we can short-circuit unchanged reads.
+    // Claude uses the JSONL file's mtime+size; store-backed harnesses use their
+    // own token (SQLite messages max rowid/count, rollout file stat, ...).
+    // Without this, a missed FileWatcher event leaves a stale cache entry that
+    // survives manual refresh for up to 10 minutes (the TTL).
+    const fingerprint = await projectScanner.getSessionFingerprint(
+      safeProjectId,
+      safeSessionId
+    );
 
     // Short-circuit: if the renderer's last-known fingerprint matches the
     // current file state, skip cache lookup, parsing, and IPC payload entirely.

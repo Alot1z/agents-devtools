@@ -1,4 +1,7 @@
 import { WINDOW_ZOOM_FACTOR_CHANGED_CHANNEL } from '@shared/constants';
+import {
+  type HarnessDescriptor,
+} from '@shared/types';
 import { contextBridge, ipcRenderer } from 'electron';
 
 import {
@@ -238,6 +241,12 @@ const electronAPI: ElectronAPI = {
         );
       };
     },
+  },
+
+  // Harness sources (Settings -> Harnesses); Electron-only
+  harnesses: {
+    list: async (): Promise<HarnessDescriptor[]> =>
+      invokeIpcWithResult<HarnessDescriptor[]>('harnesses:list'),
   },
 
   // Config API - uses typed helper to unwrap { success, data, error } responses
