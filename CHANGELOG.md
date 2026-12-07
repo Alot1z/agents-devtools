@@ -29,6 +29,7 @@ This fork begins from the upstream 0.4.16 codebase. Entries below 0.5.0 describe
 
 ### Changed
 - Renamed the app, package, config, notifications, theme cache and Docker identity to `agents-devtools`; legacy settings migrate automatically.
+- Source development and tests require Node.js 22.13+ because the Freebuff store uses Node's built-in SQLite driver.
 - `readMentionedFile` preload API signature now requires `projectRoot`.
 - Notification update event contract standardized to `{ total, unreadCount }`.
 - Session pagination uses cached displayable-content detection for performance.

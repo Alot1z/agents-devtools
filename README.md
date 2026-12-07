@@ -95,7 +95,7 @@ The Claude adapter remains behavior-compatible with the upstream app. The fork i
 
 ### Build from source
 
-**Prerequisites:** Node.js 20+, pnpm 10+
+**Prerequisites:** Node.js 22.13+, pnpm 10+
 
 ```bash
 git clone https://github.com/Alot1z/agents-devtools.git
