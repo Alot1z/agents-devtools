@@ -9,6 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -36,6 +37,27 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: docs
+
+      # deploy-pages checks the artifact API immediately after upload. On this
+      # repository that check has raced the artifact finalization and seen 0
+      # artifacts, so wait until the same run actually exposes it.
+      - name: Wait for Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 24); do
+            count=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" --jq '[.artifacts[] | select(.name == "github-pages")] | length')
+            if [ "$count" -gt 0 ]; then
+              echo "Pages artifact is visible (attempt $attempt)."
+              sleep 5
+              exit 0
+            fi
+            echo "Waiting for Pages artifact (attempt $attempt/24)..."
+            sleep 5
+          done
+          echo "Pages artifact never became visible." >&2
+          exit 1
 
       - name: Deploy to GitHub Pages
         id: deployment
