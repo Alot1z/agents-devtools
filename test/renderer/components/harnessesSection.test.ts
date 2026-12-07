@@ -25,7 +25,10 @@ vi.mock('@renderer/store', () => ({
   },
 }));
 
-import { HarnessesSection } from '@renderer/components/settings/sections/HarnessesSection';
+import {
+  HarnessesSection,
+  containerSummary,
+} from '@renderer/components/settings/sections/HarnessesSection';
 
 const PROFILE = {
   id: 'acme',
@@ -37,7 +40,9 @@ const PROFILE = {
 
 function inputValue(input: HTMLInputElement | HTMLTextAreaElement, value: string): void {
   const prototype =
-    input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    input instanceof HTMLTextAreaElement
+      ? HTMLTextAreaElement.prototype
+      : HTMLInputElement.prototype;
   const setter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set;
   setter?.call(input, value);
   input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -187,35 +192,74 @@ describe('HarnessesSection profile editing', () => {
     expect(badge?.getAttribute('data-kind')).toBe('container');
     expect(badge?.textContent?.trim()).toBe('container');
     expect(badge?.textContent?.trim()).not.toBe('store');
+    expect(row?.textContent).toContain('1 profile');
   });
 
   it('derives each row badge from its kind, with no fallback kind', async () => {
-    // Only the descriptor list; the "add profile" form card reuses the row classes.
-    const list = container.querySelector('div.space-y-3');
-    const rows = list ? ([...list.children] as HTMLElement[]) : [];
-    expect(rows.length).toBeGreaterThanOrEqual(4);
-    const badgeOf = (needle: string): { kind: string | null; label: string } => {
-      const row = rows.find((element) => element.textContent?.includes(needle));
-      if (!row) {
-        throw new Error(`no row for ${needle}`);
-      }
-      const badge = row.querySelector('[data-kind]');
-      if (!badge) {
-        throw new Error(`no badge for ${needle}`);
-      }
-      return { kind: badge.getAttribute('data-kind'), label: badge.textContent?.trim() ?? '' };
-    };
+    const badges = [...container.querySelectorAll('[data-kind]')].map((badge) => [
+      badge.getAttribute('data-kind'),
+      badge.textContent?.trim(),
+    ]);
 
-    expect(badgeOf('Claude Code')).toEqual({ kind: 'files', label: 'JSONL tree' });
-    expect(badgeOf('Acme exports')).toEqual({ kind: 'store', label: 'store' });
-    expect(badgeOf('Container —')).toEqual({ kind: 'container', label: 'container' });
-    expect(badgeOf('Gemini CLI')).toEqual({ kind: 'detected', label: 'detection only' });
+    expect(badges).toEqual([
+      ['files', 'JSONL tree'],
+      ['container', 'container'],
+      ['store', 'store'],
+      ['store', 'store'],
+      ['detected', 'detection only'],
+    ]);
+  });
 
-    // Every rendered row carries a badge, and no two kinds collapse to one label.
-    const labels = rows.map((row) => row.querySelector('[data-kind]')?.textContent?.trim());
-    expect(labels.every((label) => typeof label === 'string' && label.length > 0)).toBe(true);
-    const kinds = new Map(rows.map((row) => [row.querySelector('[data-kind]')?.getAttribute('data-kind'), row.querySelector('[data-kind]')?.textContent?.trim()]));
-    expect(new Set(kinds.values()).size).toBe(kinds.size);
+  it('groups readable sources apart from detection-only rows', async () => {
+    const readable = container.querySelector('[data-group="readable"]');
+    const detected = container.querySelector('[data-group="detected"]');
+
+    expect(readable?.textContent).toContain('Claude Code');
+    expect(readable?.textContent).not.toContain('Gemini CLI');
+    expect(detected?.textContent).toContain('Gemini CLI');
+
+    const headings = [...container.querySelectorAll('h3')].map((heading) =>
+      heading.textContent?.trim()
+    );
+    expect(headings).toContain('Readable sources · 4');
+    expect(headings).toContain('Detection only · 1');
+  });
+
+  it('prefills a JSON/JSONL profile from a detection-only root', async () => {
+    const button = container.querySelector<HTMLButtonElement>(
+      'button[title="Prefill a JSON/JSONL profile from this root"]'
+    );
+    expect(button).not.toBeNull();
+    await act(async () => button!.click());
+
+    expect(byPlaceholder(container, 'id (e.g. aider)').value).toBe('gemini');
+    expect(byPlaceholder(container, 'Display name').value).toBe('Gemini CLI exports');
+    expect(byPlaceholder(container, 'Absolute folder').value).toBe('/tmp/gemini');
+    expect(container.querySelector('[data-prefill-note]')?.textContent).toContain(
+      'Prefilled from Gemini CLI'
+    );
+    expect(container.querySelector('#profile-form')?.getAttribute('data-prefill-from')).toBe(
+      'Gemini CLI'
+    );
+
+    // A prefilled draft is dismissible without saving (the same control an
+    // edited profile has), so nothing is left half-filled in the form.
+    const cancel = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Cancel'
+    );
+    expect(cancel).toBeDefined();
+    await act(async () => cancel!.click());
+
+    expect(byPlaceholder(container, 'id (e.g. aider)').value).toBe('');
+    expect(byPlaceholder(container, 'Absolute folder').value).toBe('');
+    expect(container.querySelector('[data-prefill-note]')).toBeNull();
+  });
+
+  it('summarizes the JSONL container honestly', () => {
+    expect(containerSummary(0, 0)).toBe('Container — no profiles yet; add one below');
+    expect(containerSummary(1, 1)).toContain('1 profile');
+    expect(containerSummary(1, 1)).not.toContain('available');
+    expect(containerSummary(2, 1)).toContain('2 profiles (1 available)');
   });
 
   it('hides the enable toggle on the synthetic JSONL root-override row', async () => {
@@ -223,7 +267,9 @@ describe('HarnessesSection profile editing', () => {
       element.textContent?.includes('root override')
     );
     expect(row).toBeDefined();
-    expect(row?.textContent).toContain('Always active while a JSONL root override is set — 1 project');
+    expect(row?.textContent).toContain(
+      'Always active while a JSONL root override is set — 1 project'
+    );
     expect(row?.querySelector('input[type="checkbox"]')).toBeNull();
   });
 

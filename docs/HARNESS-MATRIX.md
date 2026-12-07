@@ -26,6 +26,16 @@ probed for existence on 2026-12-07.
 | Antigravity | Detection only (probe) | `~/.gemini/antigravity*`, `ANTIGRAVITY_HOME` | unknown | unknown | Root probe only; no reader; format unverified |
 | Windsurf | Detection only (probe) | `~/.codeium/windsurf`, platform app data, `WINDSURF_HOME` | unknown | unknown | Root probe only; no reader; format unverified |
 
+## How these rows appear in Settings
+
+Each readable adapter is one Settings row, labelled by kind: `JSONL tree`
+(Claude's own file tree), `store` (a native session store it reads), or
+`container` (`JSONL exports`, which owns no root and only groups its
+`jsonl:<profile>` rows — so its row carries a profile summary, never a project
+count). The 14 probe-only harnesses are `detection only` rows, and each can be
+prefilled into a JSON/JSONL profile from its row: that is how a detected root
+becomes readable without writing a reader for the harness's native format.
+
 ## Chat On Steroids schema (verified read-only)
 
 ```

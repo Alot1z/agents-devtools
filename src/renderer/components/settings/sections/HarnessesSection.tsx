@@ -11,7 +11,15 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { api } from '@renderer/api';
 import { useStore } from '@renderer/store';
-import { CheckCircle2, FolderPlus, Loader2, Pencil, RotateCcw, Trash2, XCircle } from 'lucide-react';
+import {
+  CheckCircle2,
+  FolderPlus,
+  Loader2,
+  Pencil,
+  RotateCcw,
+  Trash2,
+  XCircle,
+} from 'lucide-react';
 
 import type { AppConfig } from '@renderer/types/data';
 import type { HarnessDescriptor } from '@shared/types';
@@ -44,6 +52,22 @@ const ROW_KIND_LABEL: Record<HarnessDescriptor['kind'], string> = {
   detected: 'detection only',
 };
 
+/**
+ * Summary line for the JSONL container row.
+ *
+ * It owns no root, so a project count would be meaningless there; a profile
+ * count is honest and tells the reader whether the container is doing anything
+ * before they scan the per-profile rows.
+ */
+export function containerSummary(profileCount: number, availableCount: number): string {
+  if (profileCount === 0) {
+    return 'Container — no profiles yet; add one below';
+  }
+  const profiles = `${profileCount} profile${profileCount === 1 ? '' : 's'}`;
+  const available = availableCount < profileCount ? ` (${availableCount} available)` : '';
+  return `Container — each profile/root row below carries its own project count; ${profiles}${available}`;
+}
+
 function harnessConfigOf(config: AppConfig): HarnessConfig {
   const raw = config.harnesses;
   if (!raw) {
@@ -73,8 +97,42 @@ export const HarnessesSection = ({
   const [profileGrouping, setProfileGrouping] = useState<'file' | 'field'>('file');
   const [profileFieldMap, setProfileFieldMap] = useState('');
   const [editingProfileId, setEditingProfileId] = useState<string | null>(null);
+  const [prefillFrom, setPrefillFrom] = useState<string | null>(null);
 
   const harnessConfig = harnessConfigOf(config);
+
+  // Detection-only rows are otherwise dead ends: they prove a root exists but
+  // there is no reader for its format. Prefilling a JSON/JSONL profile from the
+  // detected root turns that probe into a usable source without a new parser.
+  const prefillProfileFromDetected = (descriptor: HarnessDescriptor): void => {
+    setError(null);
+    setEditingProfileId(null);
+    setProfileId(descriptor.id);
+    setProfileName(`${descriptor.name} exports`);
+    setProfileRoot(descriptor.root);
+    setProfileFormat('claude');
+    setProfileRecordsPath('');
+    setProfileGrouping('file');
+    setProfileFieldMap('');
+    setPrefillFrom(descriptor.name);
+    document
+      .getElementById('profile-form')
+      ?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+  };
+
+  const profileRows = descriptors.filter(
+    (descriptor) => descriptor.id.startsWith('jsonl:') && descriptor.id !== 'jsonl:__root'
+  );
+  const containerText = containerSummary(
+    profileRows.length,
+    profileRows.filter((descriptor) => descriptor.available).length
+  );
+  const detectionRows = descriptors.filter((descriptor) => descriptor.kind === 'detected');
+  const readableRows = descriptors.filter((descriptor) => descriptor.kind !== 'detected');
+  const groups = [
+    { key: 'readable', title: 'Readable sources', items: readableRows },
+    { key: 'detected', title: 'Detection only', items: detectionRows },
+  ].filter((group) => group.items.length > 0);
 
   const load = useCallback(async (): Promise<void> => {
     setLoading(true);
@@ -142,6 +200,7 @@ export const HarnessesSection = ({
   };
 
   const resetProfileForm = (): void => {
+    setPrefillFrom(null);
     setProfileId('');
     setProfileName('');
     setProfileRoot('');
@@ -177,9 +236,7 @@ export const HarnessesSection = ({
       return;
     }
     if (
-      harnessConfig.profiles.some(
-        (profile) => profile.id === id && profile.id !== editingProfileId
-      )
+      harnessConfig.profiles.some((profile) => profile.id === id && profile.id !== editingProfileId)
     ) {
       setError(`A profile with id "${id}" already exists.`);
       return;
@@ -261,14 +318,30 @@ export const HarnessesSection = ({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-sm font-medium" style={{ color: 'var(--color-text)' }}>
-          Session sources
-        </h2>
-        <p className="mt-1 text-xs" style={{ color: 'var(--color-text-muted)' }}>
-          The app reads Claude Code by default. Other agent harnesses are read from their own
-          local stores, read-only. Detection-only entries are roots we can see but do not read yet.
-        </p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-medium" style={{ color: 'var(--color-text)' }}>
+            Session sources
+          </h2>
+          <p className="mt-1 text-xs" style={{ color: 'var(--color-text-muted)' }}>
+            The app reads Claude Code by default. Other agent harnesses are read from their own
+            local stores, read-only. Detection-only entries are roots we can see but do not read
+            yet; any of them can be pointed at as a JSON/JSONL export folder.
+          </p>
+        </div>
+        <button
+          onClick={() => void load()}
+          disabled={loading || saving}
+          title="Re-run detection"
+          className="flex shrink-0 items-center gap-1 rounded px-2 py-1 text-[11px] disabled:opacity-50"
+          style={{
+            backgroundColor: 'var(--color-surface-raised)',
+            color: 'var(--color-text-secondary)',
+          }}
+        >
+          <RotateCcw className="size-3.5" />
+          Re-detect
+        </button>
       </div>
 
       {error && (
@@ -277,158 +350,221 @@ export const HarnessesSection = ({
         </div>
       )}
 
-      <div className="space-y-3">
+      <div className="space-y-6">
         {loading && (
-          <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--color-text-muted)' }}>
+          <div
+            className="flex items-center gap-2 text-xs"
+            style={{ color: 'var(--color-text-muted)' }}
+          >
             <Loader2 className="size-3.5 animate-spin" />
             Detecting harnesses...
           </div>
         )}
 
         {!loading &&
-          descriptors.map((descriptor) => {
-            const isProfile = descriptor.id.startsWith('jsonl:');
-            const isSyntheticRoot = descriptor.id === 'jsonl:__root';
-            const isJsonlContainer = descriptor.id === 'jsonl';
-            const isDetectionOnly = descriptor.kind === 'detected';
-            // Claude always runs and its root is configured in General; showing
-            // harness-level controls here would be a dead control.
-            const isBuiltinClaude = descriptor.id === 'claude';
-            const enabled = descriptor.enabled;
-            return (
-              <div
-                key={descriptor.id}
-                className="rounded-md border p-3"
-                style={{ borderColor: 'var(--color-border)' }}
+          groups.map((group) => (
+            <section key={group.key} data-group={group.key}>
+              <h3
+                className="text-[11px] font-medium uppercase tracking-wide"
+                style={{ color: 'var(--color-text-muted)' }}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium" style={{ color: 'var(--color-text)' }}>
-                        {descriptor.name}
-                      </span>
-                      <span
-                        className="rounded px-1.5 py-0.5 text-[10px]"
-                        data-kind={descriptor.kind}
-                        style={{
-                          backgroundColor: 'var(--color-surface-raised)',
-                          color: 'var(--color-text-muted)',
-                        }}
-                      >
-                        {ROW_KIND_LABEL[descriptor.kind]}
-                      </span>
-                      {descriptor.available ? (
-                        <span className="flex items-center gap-1 text-[10px] text-emerald-400">
-                          <CheckCircle2 className="size-3" />
-                          detected
-                        </span>
-                      ) : (
-                        <span className="flex items-center gap-1 text-[10px]" style={{ color: 'var(--color-text-muted)' }}>
-                          <XCircle className="size-3" />
-                          {isDetectionOnly ? 'not detected' : !enabled ? 'disabled' : 'not found'}
-                        </span>
+                {group.title} · {group.items.length}
+              </h3>
+              <div className="mt-2 space-y-3">
+                {group.items.map((descriptor) => {
+                  const isProfile = descriptor.id.startsWith('jsonl:');
+                  const isSyntheticRoot = descriptor.id === 'jsonl:__root';
+                  const isJsonlContainer = descriptor.id === 'jsonl';
+                  const isDetectionOnly = descriptor.kind === 'detected';
+                  // Claude always runs and its root is configured in General; showing
+                  // harness-level controls here would be a dead control.
+                  const isBuiltinClaude = descriptor.id === 'claude';
+                  const enabled = descriptor.enabled;
+                  return (
+                    <div
+                      key={descriptor.id}
+                      className="rounded-md border p-3"
+                      style={{ borderColor: 'var(--color-border)' }}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className="text-sm font-medium"
+                              style={{ color: 'var(--color-text)' }}
+                            >
+                              {descriptor.name}
+                            </span>
+                            <span
+                              className="rounded px-1.5 py-0.5 text-[10px]"
+                              data-kind={descriptor.kind}
+                              style={{
+                                backgroundColor: 'var(--color-surface-raised)',
+                                color: 'var(--color-text-muted)',
+                              }}
+                            >
+                              {ROW_KIND_LABEL[descriptor.kind]}
+                            </span>
+                            {descriptor.available ? (
+                              <span className="flex items-center gap-1 text-[10px] text-emerald-400">
+                                <CheckCircle2 className="size-3" />
+                                detected
+                              </span>
+                            ) : (
+                              <span
+                                className="flex items-center gap-1 text-[10px]"
+                                style={{ color: 'var(--color-text-muted)' }}
+                              >
+                                <XCircle className="size-3" />
+                                {isDetectionOnly
+                                  ? 'not detected'
+                                  : !enabled
+                                    ? 'disabled'
+                                    : 'not found'}
+                              </span>
+                            )}
+                          </div>
+                          {descriptor.detail && (
+                            <p
+                              className="mt-0.5 text-[11px]"
+                              style={{ color: 'var(--color-text-muted)' }}
+                            >
+                              {descriptor.detail}
+                            </p>
+                          )}
+                          {isDetectionOnly && (
+                            <>
+                              <p
+                                className="mt-0.5 truncate text-[11px]"
+                                style={{ color: 'var(--color-text-muted)' }}
+                              >
+                                {descriptor.root}
+                              </p>
+                              <button
+                                onClick={() => prefillProfileFromDetected(descriptor)}
+                                disabled={saving}
+                                title="Prefill a JSON/JSONL profile from this root"
+                                className="mt-1 flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] disabled:opacity-50"
+                                style={{
+                                  backgroundColor: 'var(--color-surface-raised)',
+                                  color: 'var(--color-text-secondary)',
+                                }}
+                              >
+                                <FolderPlus className="size-3" />
+                                Use as JSONL folder
+                              </button>
+                            </>
+                          )}
+                          <p
+                            className="mt-0.5 text-[11px]"
+                            style={{ color: 'var(--color-text-muted)' }}
+                          >
+                            {isBuiltinClaude
+                              ? 'Always on — root configured in General settings'
+                              : isDetectionOnly
+                                ? 'Not implemented — root presence only'
+                                : isJsonlContainer
+                                  ? containerText
+                                  : isSyntheticRoot
+                                    ? `Always active while a JSONL root override is set — ${descriptor.projectCount} project${descriptor.projectCount === 1 ? '' : 's'}`
+                                    : `${descriptor.projectCount} project${descriptor.projectCount === 1 ? '' : 's'}`}
+                          </p>
+                        </div>
+                        {!isBuiltinClaude &&
+                          !isDetectionOnly &&
+                          !isSyntheticRoot &&
+                          !isJsonlContainer && (
+                            <label
+                              className="flex shrink-0 items-center gap-2 text-xs"
+                              style={{ color: 'var(--color-text-muted)' }}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={enabled}
+                                disabled={saving}
+                                onChange={(event) => toggle(descriptor.id, event.target.checked)}
+                              />
+                              Enabled
+                            </label>
+                          )}
+                      </div>
+
+                      {!isProfile && !isBuiltinClaude && !isDetectionOnly && (
+                        <div className="mt-2 flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={drafts[descriptor.id] ?? descriptor.root}
+                            disabled={saving}
+                            onChange={(event) =>
+                              setDrafts((previous) => ({
+                                ...previous,
+                                [descriptor.id]: event.target.value,
+                              }))
+                            }
+                            onBlur={() => commitRoot(descriptor.id)}
+                            spellCheck={false}
+                            className="min-w-0 flex-1 rounded border px-2 py-1 text-[11px] outline-none"
+                            style={{
+                              borderColor: 'var(--color-border)',
+                              backgroundColor: 'var(--color-surface-raised)',
+                              color: 'var(--color-text)',
+                            }}
+                          />
+                          <button
+                            onClick={() => resetRoot(descriptor.id)}
+                            disabled={saving}
+                            title="Use the default root"
+                            className="rounded p-1 disabled:opacity-50"
+                            style={{ color: 'var(--color-text-muted)' }}
+                          >
+                            <RotateCcw className="size-3.5" />
+                          </button>
+                        </div>
+                      )}
+
+                      {isProfile && (
+                        <div className="mt-2 flex items-center gap-2">
+                          <span
+                            className="min-w-0 flex-1 truncate text-[11px]"
+                            style={{ color: 'var(--color-text-muted)' }}
+                          >
+                            {descriptor.root}
+                          </span>
+                          {descriptor.id !== 'jsonl:__root' && (
+                            <button
+                              onClick={() => startEditProfile(descriptor.id.slice('jsonl:'.length))}
+                              disabled={saving}
+                              title="Edit profile"
+                              className="rounded p-1 disabled:opacity-50"
+                              style={{ color: 'var(--color-text-muted)' }}
+                            >
+                              <Pencil className="size-3.5" />
+                            </button>
+                          )}
+                          <button
+                            onClick={() => removeProfile(descriptor.id.slice('jsonl:'.length))}
+                            disabled={saving}
+                            title="Remove profile"
+                            className="rounded p-1 text-red-400 disabled:opacity-50"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        </div>
                       )}
                     </div>
-                    {descriptor.detail && (
-                      <p className="mt-0.5 text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                        {descriptor.detail}
-                      </p>
-                    )}
-                    {isDetectionOnly && (
-                      <p className="mt-0.5 truncate text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                        {descriptor.root}
-                      </p>
-                    )}
-                    <p className="mt-0.5 text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                      {isBuiltinClaude
-                        ? 'Always on — root configured in General settings'
-                        : isDetectionOnly
-                          ? 'Not implemented — root presence only'
-                          : isJsonlContainer
-                            ? 'Container — each profile/root row below carries its own project count'
-                            : isSyntheticRoot
-                              ? `Always active while a JSONL root override is set — ${descriptor.projectCount} project${descriptor.projectCount === 1 ? '' : 's'}`
-                              : `${descriptor.projectCount} project${descriptor.projectCount === 1 ? '' : 's'}`}
-                    </p>
-                  </div>
-                  {!isBuiltinClaude && !isDetectionOnly && !isSyntheticRoot && !isJsonlContainer && (
-                    <label
-                      className="flex shrink-0 items-center gap-2 text-xs"
-                      style={{ color: 'var(--color-text-muted)' }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={enabled}
-                        disabled={saving}
-                        onChange={(event) => toggle(descriptor.id, event.target.checked)}
-                      />
-                      Enabled
-                    </label>
-                  )}
-                </div>
-
-                {!isProfile && !isBuiltinClaude && !isDetectionOnly && (
-                  <div className="mt-2 flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={drafts[descriptor.id] ?? descriptor.root}
-                      disabled={saving}
-                      onChange={(event) =>
-                        setDrafts((previous) => ({ ...previous, [descriptor.id]: event.target.value }))
-                      }
-                      onBlur={() => commitRoot(descriptor.id)}
-                      spellCheck={false}
-                      className="min-w-0 flex-1 rounded border px-2 py-1 text-[11px] outline-none"
-                      style={{
-                        borderColor: 'var(--color-border)',
-                        backgroundColor: 'var(--color-surface-raised)',
-                        color: 'var(--color-text)',
-                      }}
-                    />
-                    <button
-                      onClick={() => resetRoot(descriptor.id)}
-                      disabled={saving}
-                      title="Use the default root"
-                      className="rounded p-1 disabled:opacity-50"
-                      style={{ color: 'var(--color-text-muted)' }}
-                    >
-                      <RotateCcw className="size-3.5" />
-                    </button>
-                  </div>
-                )}
-
-                {isProfile && (
-                  <div className="mt-2 flex items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                      {descriptor.root}
-                    </span>
-                    {descriptor.id !== 'jsonl:__root' && (
-                      <button
-                        onClick={() => startEditProfile(descriptor.id.slice('jsonl:'.length))}
-                        disabled={saving}
-                        title="Edit profile"
-                        className="rounded p-1 disabled:opacity-50"
-                        style={{ color: 'var(--color-text-muted)' }}
-                      >
-                        <Pencil className="size-3.5" />
-                      </button>
-                    )}
-                    <button
-                      onClick={() => removeProfile(descriptor.id.slice('jsonl:'.length))}
-                      disabled={saving}
-                      title="Remove profile"
-                      className="rounded p-1 text-red-400 disabled:opacity-50"
-                    >
-                      <Trash2 className="size-3.5" />
-                    </button>
-                  </div>
-                )}
+                  );
+                })}
               </div>
-            );
-          })}
+            </section>
+          ))}
       </div>
 
-      <div className="rounded-md border p-3" style={{ borderColor: 'var(--color-border)' }}>
+      <div
+        id="profile-form"
+        data-prefill-from={prefillFrom ?? undefined}
+        className="rounded-md border p-3"
+        style={{ borderColor: 'var(--color-border)' }}
+      >
         <h3 className="text-xs font-medium" style={{ color: 'var(--color-text)' }}>
           {editingProfileId ? 'Edit JSON/JSONL profile' : 'Add a JSON/JSONL export folder'}
         </h3>
@@ -436,6 +572,12 @@ export const HarnessesSection = ({
           Claude-shaped JSONL works with no field map. Other JSON/JSONL shapes are read by
           describing their fields below — no code changes.
         </p>
+        {prefillFrom && (
+          <p className="mt-1 text-[11px] text-amber-400" data-prefill-note>
+            Prefilled from {prefillFrom}. Pick the matching format before adding — a detected root
+            does not promise any particular shape.
+          </p>
+        )}
         <div className="mt-2 grid grid-cols-3 gap-2">
           <input
             type="text"
@@ -542,12 +684,19 @@ export const HarnessesSection = ({
             onClick={addProfile}
             disabled={saving}
             className="flex items-center gap-1.5 rounded px-2 py-1 text-[11px] disabled:opacity-50"
-            style={{ backgroundColor: 'var(--color-surface-raised)', color: 'var(--color-text-secondary)' }}
+            style={{
+              backgroundColor: 'var(--color-surface-raised)',
+              color: 'var(--color-text-secondary)',
+            }}
           >
-            {editingProfileId ? <Pencil className="size-3.5" /> : <FolderPlus className="size-3.5" />}
+            {editingProfileId ? (
+              <Pencil className="size-3.5" />
+            ) : (
+              <FolderPlus className="size-3.5" />
+            )}
             {editingProfileId ? 'Save profile' : 'Add folder'}
           </button>
-          {editingProfileId && (
+          {(editingProfileId || prefillFrom) && (
             <button
               onClick={resetProfileForm}
               disabled={saving}
