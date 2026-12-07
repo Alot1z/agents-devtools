@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+
+root=$(git -c safe.directory='*' rev-parse --show-toplevel)
+exec node "$root/scripts/check-commit-message.mjs" "$1" "$root"
