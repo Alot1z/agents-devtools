@@ -1,38 +1,41 @@
 /**
- * Chat On Steroids adapter (internally `freebuff`).
+ * Chat On Steroids adapter (internally `chat-on-steroids`).
  *
  * Sessions live in one SQLite database per project, not in a JSONL tree, so
- * this adapter exposes a store (FreebuffStore) instead of a file layout. The
+ * this adapter exposes a store (ChatOnSteroidsStore) instead of a file layout. The
  * path members exist only to satisfy the shared adapter contract; no service
  * scans these directories.
  *
- * Root: ~/.config/freebuff-desktop (kept for compatibility with existing installs)
- *   override: harnesses.roots.freebuff (Settings),
- *             CHAT_ON_STEROIDS_HOME, or the legacy FREEBUFF_HOME
+ * Canonical root: ~/.config/chat-on-steroids
+ *   override: harnesses.roots['chat-on-steroids'] (Settings),
+ *             CHAT_ON_STEROIDS_HOME, or the default root
+ *
+ * Data under the retired store root is copied forward once by
+ * chatOnSteroidsMigration before the store is built.
  */
 
 import * as path from 'path';
 
-import { FreebuffStore } from './stores/FreebuffStore';
-import { getHomeDir } from './paths';
+import { ChatOnSteroidsStore } from './stores/ChatOnSteroidsStore';
+import { defaultChatOnSteroidsRoot } from './chatOnSteroidsMigration';
 
 import type { HarnessSessionStore } from './stores/types';
 import type { Encoding, HarnessAdapter, HarnessIdentity, HarnessStoreConfig,SessionSource } from './types';
 
 /** Root default, override-free (config/env are applied by the store). */
 function defaultRoot(): string {
-  return path.join(getHomeDir(), '.config', 'freebuff-desktop');
+  return defaultChatOnSteroidsRoot();
 }
 
-/** Identity encoding: Freebuff does not encode paths into directory names. */
+/** Identity encoding: Chat On Steroids does not encode paths into directory names. */
 const identityEncoding: Encoding = {
   encode: (absolutePath: string) => absolutePath,
   decode: (name: string) => name,
 };
 
-export class FreebuffAdapter implements HarnessAdapter {
+export class ChatOnSteroidsAdapter implements HarnessAdapter {
   readonly identity: HarnessIdentity = {
-    id: 'freebuff',
+    id: 'chat-on-steroids',
     name: 'Chat On Steroids',
     source: 'default',
     detectInfo: 'desktop store: projects/*/desktop-v2.db',
@@ -54,6 +57,6 @@ export class FreebuffAdapter implements HarnessAdapter {
   }
 
   createStores(config: HarnessStoreConfig): HarnessSessionStore[] {
-    return [new FreebuffStore({ rootPath: config.rootPath })];
+    return [new ChatOnSteroidsStore({ rootPath: config.rootPath })];
   }
 }

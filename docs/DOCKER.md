@@ -66,8 +66,8 @@ variable in a `.env` file next to `docker-compose.yml`.
 
 The compose defaults for the three readers match the desktop app's standard
 locations. The Chat On Steroids reader accepts `CHAT_ON_STEROIDS_HOME`; the
-legacy home variable remains a fallback so an existing desktop store keeps
-working.
+retired home variable is used only as a one-time migration source, so an
+existing desktop store is copied forward without being deleted.
 
 ## Environment
 

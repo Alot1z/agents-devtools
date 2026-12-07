@@ -2,17 +2,17 @@ import { DatabaseSync } from 'node:sqlite';
 import * as fs from 'fs';
 import * as path from 'path';
 
-import { FreebuffAdapter } from '@main/harness';
+import { ChatOnSteroidsAdapter } from '@main/harness';
 
-export const freebuffAdapter = new FreebuffAdapter();
+export const chatOnSteroidsAdapter = new ChatOnSteroidsAdapter();
 
 export const FIXTURE_PROJECT_DIR = 'aggregator-fixture-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 
 /**
- * Creates a minimal but schema-faithful Freebuff store under `root`.
+ * Creates a minimal but schema-faithful ChatOnSteroids store under `root`.
  * The thread has one user message and one assistant message with a tool call.
  */
-export function writeFreebuffFixture(root: string): string {
+export function writeChatOnSteroidsFixture(root: string): string {
   const projectDir = path.join(root, 'projects', FIXTURE_PROJECT_DIR);
   fs.mkdirSync(projectDir, { recursive: true });
 

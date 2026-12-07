@@ -126,7 +126,12 @@ export function getToolSummary(toolName: string, input: Record<string, unknown>)
 
     case 'Task': {
       const prompt = input.prompt as string | undefined;
-      const subagentType = input.subagentType as string | undefined;
+      // Claude-shaped Task calls use snake_case; older callers supplied the
+      // camelCase alias. Accept both so a normalized spawn_agents card keeps
+      // its subagent type in the collapsed summary.
+      const subagentType =
+        (input.subagentType as string | undefined) ??
+        (input.subagent_type as string | undefined);
       const description = input.description as string | undefined;
 
       const desc = description ?? prompt;

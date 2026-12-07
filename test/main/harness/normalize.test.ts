@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { firstTextFromParts, normalizeFreebuffMessages } from '@main/harness/normalize/parts';
+import { RETIRED_SESSION_NOTICE } from '@main/harness/chatOnSteroidsMigration';
+import { firstTextFromParts, normalizeChatOnSteroidsMessages } from '@main/harness/normalize/parts';
 import { normalizeToolCall } from '@main/harness/normalize/toolNames';
 
 import type { ParsedMessage } from '@main/types';
@@ -130,9 +131,9 @@ describe('normalizeToolCall', () => {
   });
 });
 
-describe('normalizeFreebuffMessages', () => {
+describe('normalizeChatOnSteroidsMessages', () => {
   it('maps reasoning to thinking, tools to tool_use, and emits matching results', () => {
-    const messages = normalizeFreebuffMessages(
+    const messages = normalizeChatOnSteroidsMessages(
       [
         row(1, 'user', parts({ kind: 'text', text: 'Fix the bug' })),
         row(
@@ -149,6 +150,7 @@ describe('normalizeFreebuffMessages', () => {
 
     expect(messages).toHaveLength(3);
     expect(messages[0]?.type).toBe('user');
+    expect(messages[0]?.uuid).toBe(`chat-on-steroids-${THREAD}-1`);
 
     const assistant = messages[1];
     expect(assistant.type).toBe('assistant');
@@ -170,7 +172,7 @@ describe('normalizeFreebuffMessages', () => {
     const original = {
       agents: [{ agent_type: 'researcher-web', name: 'Schema', prompt: 'Find the schema' }],
     };
-    const messages = normalizeFreebuffMessages(
+    const messages = normalizeChatOnSteroidsMessages(
       [
         row(
           1,
@@ -203,7 +205,7 @@ describe('normalizeFreebuffMessages', () => {
   });
 
   it('gives finished tools without a status a result, and leaves running tools pending', () => {
-    const messages = normalizeFreebuffMessages(
+    const messages = normalizeChatOnSteroidsMessages(
       [
         row(
           1,
@@ -223,7 +225,7 @@ describe('normalizeFreebuffMessages', () => {
   });
 
   it('maps changes to a synthetic FileChanges call with a result', () => {
-    const messages = normalizeFreebuffMessages(
+    const messages = normalizeChatOnSteroidsMessages(
       [
         row(
           1,
@@ -247,7 +249,7 @@ describe('normalizeFreebuffMessages', () => {
   });
 
   it('maps usage without double-counting cached input tokens', () => {
-    const messages = normalizeFreebuffMessages(
+    const messages = normalizeChatOnSteroidsMessages(
       [
         row(1, 'assistant', parts({ kind: 'text', text: 'answer' }), {
           metrics_json: JSON.stringify({
@@ -266,7 +268,7 @@ describe('normalizeFreebuffMessages', () => {
   });
 
   it('turns notices into system messages, drops ads, and keeps attachments visible', () => {
-    const messages = normalizeFreebuffMessages(
+    const messages = normalizeChatOnSteroidsMessages(
       [
         row(1, 'assistant', parts({ kind: 'notice', text: 'turn-resumed' })),
         row(2, 'assistant', parts({ kind: 'ad', ad: { title: 'sponsor' } })),
@@ -282,14 +284,14 @@ describe('normalizeFreebuffMessages', () => {
   });
 
   it('keeps notices from a row that also has text and tool content', () => {
-    const messages = normalizeFreebuffMessages(
+    const messages = normalizeChatOnSteroidsMessages(
       [
         row(
           1,
           'assistant',
           parts(
             { kind: 'text', text: 'answer' },
-            { kind: 'notice', text: 'freebuff-session-ended' },
+            { kind: 'notice', text: RETIRED_SESSION_NOTICE },
             { kind: 'tool', id: 'call-1', toolName: 'glob', input: { pattern: '**/*.ts' } }
           )
         ),

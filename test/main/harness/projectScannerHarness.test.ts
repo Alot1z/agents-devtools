@@ -4,7 +4,7 @@ import * as path from 'path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { FIXTURE_PROJECT_DIR, writeFreebuffFixture } from './helpers';
+import { FIXTURE_PROJECT_DIR, writeChatOnSteroidsFixture } from './helpers';
 
 import { ProjectScanner } from '@main/services/discovery/ProjectScanner';
 import { HarnessAggregator } from '@main/services/discovery/HarnessAggregator';
@@ -20,7 +20,7 @@ function makeScanner(root: string): ProjectScanner {
   const aggregator = new HarnessAggregator({
     getConfig: () => ({
       enabled: { codex: false, jsonl: false },
-      roots: { freebuff: root },
+      roots: { 'chat-on-steroids': root },
       profiles: [],
     }),
   });
@@ -47,7 +47,7 @@ afterEach(async () => {
 describe('ProjectScanner harness routing', () => {
   it('lists harness projects even without a Claude projects directory', async () => {
     tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'scanner-harness-'));
-    writeFreebuffFixture(tempRoot);
+    writeChatOnSteroidsFixture(tempRoot);
     const scanner = makeScanner(tempRoot);
 
     const projects = await scanner.scan();
@@ -56,7 +56,7 @@ describe('ProjectScanner harness routing', () => {
 
   it('returns harness sessions from global search', async () => {
     tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'scanner-harness-'));
-    writeFreebuffFixture(tempRoot);
+    writeChatOnSteroidsFixture(tempRoot);
     const scanner = makeScanner(tempRoot);
 
     const result = await scanner.searchAllProjects('needle', 10);
@@ -66,13 +66,13 @@ describe('ProjectScanner harness routing', () => {
 
   it('finds harness sessions by exact and partial id', async () => {
     tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'scanner-harness-'));
-    writeFreebuffFixture(tempRoot);
+    writeChatOnSteroidsFixture(tempRoot);
     const scanner = makeScanner(tempRoot);
 
     const exact = await scanner.findSessionById('thread-one');
     expect(exact.found).toBe(true);
     expect(exact.projectId).toBe(FIXTURE_PROJECT_DIR);
-    expect(exact.session?.harness).toBe('freebuff');
+    expect(exact.session?.harness).toBe('chat-on-steroids');
 
     const partial = await scanner.findSessionsByPartialId('thread', 10);
     expect(partial.found).toBe(true);

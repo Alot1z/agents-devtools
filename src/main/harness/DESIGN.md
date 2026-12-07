@@ -14,7 +14,7 @@ The registry owns four adapters:
 | Adapter | What it reads |
 |---|---|
 | `claude` | Existing Claude JSONL tree, through `pathDecoder.ts` unchanged |
-| `freebuff` | Chat On Steroids `desktop-v2.db` stores, read-only SQLite (internal id retained) |
+| `chat-on-steroids` | Chat On Steroids `desktop-v2.db` stores, read-only SQLite |
 | `codex` | Codex CLI date-sharded `rollout-*.jsonl` files |
 | `jsonl` | User-configured Claude-shaped or field-mapped JSON/JSONL exports |
 

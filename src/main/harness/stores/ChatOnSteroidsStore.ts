@@ -1,5 +1,5 @@
 /**
- * Chat On Steroids session store (internal file/id name retained).
+ * Chat On Steroids session store.
  *
  * Layout verified on 2026-12-06 against 35 live project databases:
  *
@@ -22,15 +22,22 @@ import { createLogger } from '@shared/utils/logger';
 import * as fs from 'fs';
 import * as path from 'path';
 
-import { firstTextFromParts,normalizeFreebuffMessages } from '../normalize/parts';
-import { getHomeDir, isSafeDirName, resolveRoot } from '../paths';
+import {
+  CHAT_ON_STEROIDS_HOME_ENV,
+  chatOnSteroidsMigrationDestination,
+  defaultChatOnSteroidsRoot,
+  migrateChatOnSteroidsData,
+  retiredChatOnSteroidsRoot,
+} from '../chatOnSteroidsMigration';
+import { firstTextFromParts, normalizeChatOnSteroidsMessages } from '../normalize/parts';
+import { isSafeDirName, resolveRoot } from '../paths';
 
 import { openReadOnlySqlite, type SqliteHandle,toNumber, toStringOrUndefined } from './sqlite';
 
 import type { HarnessChangeToken,HarnessSessionStore, HarnessStoreProject, HarnessStoreSession } from './types';
 import type { ParsedMessage } from '@main/types';
 
-const logger = createLogger('Harness:FreebuffStore');
+const logger = createLogger('Harness:ChatOnSteroidsStore');
 
 /** Project list is reused briefly so a scan does not reopen every database. */
 const PROJECT_CACHE_TTL_MS = 10_000;
@@ -71,8 +78,8 @@ interface CachedDb {
 /** Terminal turn states never mark a session as running. */
 const TERMINAL_TURN_STATES = new Set(['idle', 'done', 'complete', 'completed', 'failed', 'cancelled']);
 
-export class FreebuffStore implements HarnessSessionStore {
-  readonly harnessId = 'freebuff';
+export class ChatOnSteroidsStore implements HarnessSessionStore {
+  readonly harnessId = 'chat-on-steroids';
   readonly displayName = 'Chat On Steroids';
   readonly root: string;
 
@@ -81,14 +88,46 @@ export class FreebuffStore implements HarnessSessionStore {
   private projectCache: { at: number; projects: HarnessStoreProject[] } | null = null;
 
   constructor(options: { rootPath?: string | null } = {}) {
-    // `freebuff` remains the internal id and the default folder name so an
-    // existing desktop store keeps working. The branded variable wins; the
-    // legacy variable remains a fallback.
-    this.root = resolveRoot({
+    const defaultRoot = defaultChatOnSteroidsRoot();
+    const migrationDestination = chatOnSteroidsMigrationDestination();
+    const canonicalRoot = resolveRoot({
       override: options.rootPath,
-      envVar: process.env.CHAT_ON_STEROIDS_HOME ? 'CHAT_ON_STEROIDS_HOME' : 'FREEBUFF_HOME',
-      defaultPath: path.join(getHomeDir(), '.config', 'freebuff-desktop'),
+      envVar: CHAT_ON_STEROIDS_HOME_ENV,
+      defaultPath: defaultRoot,
     });
+    // A default root (including a migrated config override that was rewritten
+    // from the retired default) still needs the one-time copy. A deliberate
+    // custom root is left alone.
+    const usesDefaultRoot =
+      !options.rootPath ||
+      path.resolve(options.rootPath) === path.resolve(defaultRoot) ||
+      path.resolve(options.rootPath) === path.resolve(migrationDestination);
+
+    if (usesDefaultRoot) {
+      try {
+        const migration = migrateChatOnSteroidsData();
+        if (migration.status === 'migrated') {
+          logger.info(
+            `Copied ${migration.copiedProjects} project(s) into ${migration.destinationPath}`
+          );
+        }
+      } catch (error) {
+        // Reading the retired root below is the fallback: preserve access
+        // rather than hiding sessions because a copy could not finish.
+        logger.warn(
+          `Could not migrate the retired desktop store: ${
+            error instanceof Error ? error.message : String(error)
+          }`
+        );
+      }
+    }
+
+    const retiredRoot = retiredChatOnSteroidsRoot();
+    const canFallBack =
+      usesDefaultRoot &&
+      !fs.existsSync(path.join(canonicalRoot, 'projects')) &&
+      fs.existsSync(path.join(retiredRoot, 'projects'));
+    this.root = canFallBack ? retiredRoot : canonicalRoot;
     this.projectsDir = path.join(this.root, 'projects');
   }
 
@@ -120,7 +159,7 @@ export class FreebuffStore implements HarnessSessionStore {
       return dirs;
     } catch (error) {
       logger.debug(
-        `Cannot read Freebuff projects directory ${this.projectsDir}: ${error instanceof Error ? error.message : String(error)}`
+        `Cannot read Chat On Steroids projects directory ${this.projectsDir}: ${error instanceof Error ? error.message : String(error)}`
       );
       return [];
     }
@@ -324,7 +363,7 @@ export class FreebuffStore implements HarnessSessionStore {
       return [];
     }
 
-    return normalizeFreebuffMessages(
+    return normalizeChatOnSteroidsMessages(
       rows.map((row) => ({
         seq: toNumber(row.seq),
         role: toStringOrUndefined(row.role) ?? 'user',

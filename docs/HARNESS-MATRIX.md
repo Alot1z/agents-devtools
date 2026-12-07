@@ -10,7 +10,7 @@ probed for existence on 2026-12-07.
 | Claude Code | Supported, unchanged | `~/.claude` (`CLAUDE_ROOT` via standalone, `general.claudeRootPath`) | `projects/<encoded>/<uuid>.jsonl` | Claude JSONL | Yes — existing suite + real session opened |
 | Codex CLI | Supported (store) | `~/.codex` (`CODEX_HOME`, Settings override) | `sessions/YYYY/MM/DD/rollout-*.jsonl` | `response_item` entries | Yes — 1 real rollout, project + session listed and opened |
 | Generic JSON/JSONL | Supported (profiles + field map) | user-configured folder | one `.jsonl`/`.json` file, or grouped by `sessionId` | Claude-shaped by default; otherwise mapped by profile | Fixtures only — Claude-shaped default plus two synthetic mapped formats; no real third-party export available |
-| Chat On Steroids | Supported (store) | auto-detected desktop store (`CHAT_ON_STEROIDS_HOME`, Settings override; legacy home variable still read) | `projects/<slug>-<uuid>/desktop-v2.db` → `threads` row | `messages.parts_json` | Yes — 35 DBs, 9 projects with sessions, 253-message thread opened |
+| Chat On Steroids | Supported (store) | auto-detected desktop store (`CHAT_ON_STEROIDS_HOME`, Settings override; retired home variable used only as a migration source) | `projects/<slug>-<uuid>/desktop-v2.db` → `threads` row | `messages.parts_json` | Yes — 35 DBs, 9 projects with sessions, 253-message thread opened |
 | Gemini CLI | Detection only (probe) | `~/.gemini` exists (Antigravity dirs) | unknown | unknown | Root probe found; no reader; format unverified |
 | Continue | Detection only (probe) | `~/.continue` exists; `sessions/` absent | unknown | unknown | Probe reports not detected (`sessions/` missing); no reader; format unverified |
 | OpenCode | Detection only (probe) | `~/.local/share/opencode` exists (logs/repos only); Windows local-app-data candidates too | unknown | unknown | Root probe found; no reader; format unverified |
@@ -49,9 +49,9 @@ messages(seq INTEGER, thread_id TEXT, request_id TEXT, input_id TEXT,
   the store subtracts them so `input_tokens` means the same as in Claude JSONL.
 - `turn_state` values that mean “not running”: `idle`, `done`, `complete`,
   `completed`, `failed`, `cancelled`.
-- Column sets differ between app versions; the store (internal id and file
-  name retained for compatibility) reads `PRAGMA table_info(threads)` and
-  selects missing columns as `NULL`.
+- Column sets differ between app versions; the store (adapter id
+  `chat-on-steroids`, producer-owned SQLite file name) reads
+  `PRAGMA table_info(threads)` and selects missing columns as `NULL`.
 
 Mapping choices: `reasoning` → thinking block; `tool` → `tool_use` + a
 synthesised `tool_result` (empty output allowed; explicit `running` stays

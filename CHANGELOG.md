@@ -31,7 +31,7 @@ This fork begins from the upstream 0.4.16 codebase. Entries below 0.5.0 describe
 
 ### Changed
 - Renamed the app, package, config, notifications, theme cache and Docker identity to `agents-devtools`; legacy settings migrate automatically.
-- Renamed the visible Chat On Steroids source and moved it last among readable harnesses; the internal `freebuff` adapter id and existing desktop-store location remain compatible.
+- Renamed the visible Chat On Steroids source and moved it last among readable harnesses. The adapter id, default store path and persisted config keys now use `chat-on-steroids`; a versioned, idempotent one-time copy migrates existing store data and config keys while leaving the retired source intact.
 - Source development and tests require Node.js 22.13+ because the Chat On Steroids store uses Node's built-in SQLite driver.
 - `readMentionedFile` preload API signature now requires `projectRoot`.
 - Notification update event contract standardized to `{ total, unreadCount }`.

@@ -318,7 +318,7 @@ describe('declarative JSON/JSONL profiles', () => {
 
     const aggregator = new HarnessAggregator({
       getConfig: () => ({
-        enabled: { freebuff: false, codex: false, jsonl: true },
+        enabled: { 'chat-on-steroids': false, codex: false, jsonl: true },
         roots: {},
         profiles: [
           {

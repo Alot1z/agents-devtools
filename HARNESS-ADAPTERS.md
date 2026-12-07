@@ -9,7 +9,7 @@ CLI, Qwen Code, Kimi Code, OpenHands, Antigravity and Windsurf), reported in
 Settings as detection-only. Store-backed harnesses are routed through
 `ProjectScanner`, `SessionParser`, IPC/HTTP and the sidebar. Zero Claude
 behavior change: typecheck clean, lint clean (0 errors; the 5 pre-existing
-warnings remain), full test suite **817/817 across 66 files** (77 tests in the
+warnings remain), full test suite **823/823 across 67 files** (83 tests in the
 harness folder, fixture- and contract-tested).
 
 See [docs/HARNESS-MATRIX.md](docs/HARNESS-MATRIX.md) for the verified path and
@@ -194,15 +194,19 @@ duplicate worktrees.
 ```
 
 Missing entries mean “adapter default, enabled”. Roots/prefixes: Chat On Steroids
-uses its auto-detected desktop store (`CHAT_ON_STEROIDS_HOME`, with the legacy
-home variable still honoured), Codex `~/.codex` (`CODEX_HOME`), JSONL profiles
+uses its auto-detected desktop store (`CHAT_ON_STEROIDS_HOME`, with the retired
+home variable used only as a one-time migration source), Codex `~/.codex`
+(`CODEX_HOME`), JSONL profiles
 user-defined. The Settings descriptor reports the store's resolved root, so
 these env overrides are reflected there too. Settings → Harnesses exposes
 enable toggles, root overrides and profile add/edit/remove (including the
 field-map JSON); a disabled JSONL profile still gets a row (marked disabled)
 so it can be re-enabled. The base JSONL exports row is a container and has no
 enable toggle; each profile owns its flag, so a legacy base-level disable
-cannot strand profiles. The synthetic root-override profile uses the reserved
+cannot strand profiles. On first launch a versioned migration copies the retired
+default store into the canonical root, rewrites copied thread harness ids and
+moves persisted config keys to `chat-on-steroids`; a second run is a no-op and
+the retired source is retained. The synthetic root-override profile uses the reserved
 `jsonl:__root` id and also has no enable toggle, so it cannot hide itself. Transcript
 AI-group headers use the session's harness label, so Chat On Steroids/Codex/JSONL
 sessions are not presented as Claude. Entries are validated by
@@ -317,7 +321,7 @@ the main process with `fs`, never through renderer path validation. Adding a
 ### Verification (2026-12-07 gate; runtime data 2026-12-06–07)
 
 - `tsc --noEmit` clean; `eslint src/` 0 errors (5 pre-existing warnings).
-- `vitest run`: **817/817 across 66 files** (77 harness-folder tests). New
+- `vitest run`: **823/823 across 67 files** (83 harness-folder tests). New
   tests use generated fixture SQLite DBs and JSON/JSONL files in the OS temp
   dir only. Scanner-level tests cover global search routing and exact/partial
   ID lookup; follow-up tests cover config invalidation (disable → invalidate →
@@ -341,7 +345,7 @@ the main process with `fs`, never through renderer path validation. Adding a
 - Post-audit fixes verified at runtime on that build: `searchAllProjects('bmad')`
   returned 200 hits spanning Claude plus four harness projects (141 harness
   hits); `findSessionById` and `findSessionsByPartialId` resolved a real
-  Chat On Steroids thread to its project with `harness: 'freebuff'`. The app was then
+  Chat On Steroids thread to its project with `harness: 'chat-on-steroids'`. The app was then
   closed. (A first relaunch was still talking to a surviving earlier process;
   only after killing all app processes and relaunching did the fixed build
   answer, so these numbers are from the fresh process.)

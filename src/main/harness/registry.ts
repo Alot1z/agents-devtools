@@ -14,9 +14,9 @@
  * Decision record: see [REGISTERED.md](REGISTERED.md).
  */
 
+import { ChatOnSteroidsAdapter } from './ChatOnSteroidsAdapter';
 import { claudeAdapter } from './ClaudeAdapter';
 import { CodexAdapter } from './CodexAdapter';
-import { FreebuffAdapter } from './FreebuffAdapter';
 import { GenericJsonlAdapter } from './GenericJsonlAdapter';
 
 import type { HarnessAdapter, HarnessId, HarnessIdentity, SessionSource } from './types';
@@ -31,7 +31,7 @@ export class HarnessRegistry {
     this.register(claudeAdapter);
     this.register(new CodexAdapter());
     this.register(new GenericJsonlAdapter());
-    this.register(new FreebuffAdapter());
+    this.register(new ChatOnSteroidsAdapter());
   }
 
   /** Registers an adapter. Later registration of the same id replaces the earlier. */
@@ -74,7 +74,7 @@ export class HarnessRegistry {
     this.register(claudeAdapter);
     this.register(new CodexAdapter());
     this.register(new GenericJsonlAdapter());
-    this.register(new FreebuffAdapter());
+    this.register(new ChatOnSteroidsAdapter());
   }
 }
 

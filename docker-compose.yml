@@ -32,7 +32,7 @@ services:
       # Readers
       - ${CLAUDE_DIR:-~/.claude}:/data/.claude:ro
       - ${CODEX_DIR:-~/.codex}:/data/.codex:ro
-      - ${CHAT_ON_STEROIDS_DIR:-~/.config/freebuff-desktop}:/data/chat-on-steroids:ro
+      - ${CHAT_ON_STEROIDS_DIR:-~/.config/chat-on-steroids}:/data/chat-on-steroids:ro
       # Detection-only roots (Settings shows whether each one exists)
       - ${CURSOR_DIR:-~/.cursor}:/data/cursor:ro
       - ${CLINE_DIR:-~/.cline}:/data/cline:ro

@@ -4,7 +4,7 @@ import * as path from 'path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { FIXTURE_PROJECT_DIR, writeFreebuffFixture } from './helpers';
+import { FIXTURE_PROJECT_DIR, writeChatOnSteroidsFixture } from './helpers';
 
 import { HarnessAggregator } from '@main/services/discovery/HarnessAggregator';
 import { harnessRegistry } from '@main/harness';
@@ -15,7 +15,7 @@ function aggregatorFor(root: string): HarnessAggregator {
   return new HarnessAggregator({
     getConfig: () => ({
       enabled: { codex: false, jsonl: false },
-      roots: { freebuff: root },
+      roots: { 'chat-on-steroids': root },
       profiles: [],
     }),
   });
@@ -31,7 +31,7 @@ afterEach(() => {
 describe('HarnessAggregator', () => {
   it('merges store projects into the domain shape and routes by project id', async () => {
     tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-aggregator-'));
-    writeFreebuffFixture(tempRoot);
+    writeChatOnSteroidsFixture(tempRoot);
 
     const aggregator = aggregatorFor(tempRoot);
     const projects = await aggregator.scanProjects();
@@ -39,13 +39,13 @@ describe('HarnessAggregator', () => {
     expect(projects).toHaveLength(1);
     expect(projects[0]).toMatchObject({
       id: FIXTURE_PROJECT_DIR,
-      harness: 'freebuff',
+      harness: 'chat-on-steroids',
       sessions: ['thread-one'],
       path: path.join(tempRoot, 'workspace'),
     });
 
     const store = await aggregator.resolveHarness(FIXTURE_PROJECT_DIR);
-    expect(store?.harnessId).toBe('freebuff');
+    expect(store?.harnessId).toBe('chat-on-steroids');
     expect(await aggregator.resolveHarness('-Users-someone-claude-project')).toBeNull();
 
     const sessions = await aggregator.listSessions(FIXTURE_PROJECT_DIR);
@@ -53,7 +53,7 @@ describe('HarnessAggregator', () => {
     expect(sessions[0]).toMatchObject({
       id: 'thread-one',
       projectId: FIXTURE_PROJECT_DIR,
-      harness: 'freebuff',
+      harness: 'chat-on-steroids',
       messageCount: 2,
       metadataLevel: 'deep',
     });
@@ -68,7 +68,7 @@ describe('HarnessAggregator', () => {
 
   it('searches store sessions and reports change tokens', async () => {
     tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-aggregator-'));
-    writeFreebuffFixture(tempRoot);
+    writeChatOnSteroidsFixture(tempRoot);
 
     const aggregator = aggregatorFor(tempRoot);
     await aggregator.scanProjects();
@@ -89,13 +89,13 @@ describe('HarnessAggregator', () => {
 
   it('rebuilds stores and bindings after invalidate so config changes apply', async () => {
     tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-aggregator-'));
-    writeFreebuffFixture(tempRoot);
+    writeChatOnSteroidsFixture(tempRoot);
 
     let enabled = true;
     const aggregator = new HarnessAggregator({
       getConfig: () => ({
-        enabled: { freebuff: enabled, codex: false, jsonl: false },
-        roots: { freebuff: tempRoot },
+        enabled: { 'chat-on-steroids': enabled, codex: false, jsonl: false },
+        roots: { 'chat-on-steroids': tempRoot },
         profiles: [],
       }),
     });
@@ -116,14 +116,14 @@ describe('HarnessAggregator', () => {
 
   it('finds sessions by exact and partial id across stores', async () => {
     tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-aggregator-'));
-    writeFreebuffFixture(tempRoot);
+    writeChatOnSteroidsFixture(tempRoot);
 
     const aggregator = aggregatorFor(tempRoot);
     await aggregator.scanProjects();
 
     const byId = await aggregator.findSessionById('thread-one');
     expect(byId).toMatchObject({ projectId: FIXTURE_PROJECT_DIR });
-    expect(byId?.session.harness).toBe('freebuff');
+    expect(byId?.session.harness).toBe('chat-on-steroids');
     expect(await aggregator.findSessionById('missing-session')).toBeNull();
 
     const partial = await aggregator.findSessionsByPartialId('THREAD', 10);
@@ -138,8 +138,8 @@ describe('HarnessAggregator', () => {
 
     const aggregator = new HarnessAggregator({
       getConfig: () => ({
-        enabled: { freebuff: false, codex: false, jsonl: true },
-        roots: { freebuff: tempRoot },
+        enabled: { 'chat-on-steroids': false, codex: false, jsonl: true },
+        roots: { 'chat-on-steroids': tempRoot },
         profiles: [
           {
             id: 'gone',
@@ -177,7 +177,7 @@ describe('HarnessAggregator', () => {
 
     const aggregator = new HarnessAggregator({
       getConfig: () => ({
-        enabled: { freebuff: false, codex: false, jsonl: true, 'jsonl:__root': false },
+        enabled: { 'chat-on-steroids': false, codex: false, jsonl: true, 'jsonl:__root': false },
         roots: { jsonl: rootOverride },
         profiles: [],
       }),
@@ -217,7 +217,7 @@ describe('HarnessAggregator', () => {
 
     const aggregator = new HarnessAggregator({
       getConfig: () => ({
-        enabled: { freebuff: false, codex: false, jsonl: false },
+        enabled: { 'chat-on-steroids': false, codex: false, jsonl: false },
         roots: {},
         profiles: [{ id: 'acme', name: 'Acme exports', rootPath: profileRoot }],
       }),
@@ -241,7 +241,7 @@ describe('HarnessAggregator', () => {
 
     const aggregator = new HarnessAggregator({
       getConfig: () => ({
-        enabled: { freebuff: false, codex: false, jsonl: true },
+        enabled: { 'chat-on-steroids': false, codex: false, jsonl: true },
         roots: { jsonl: path.join(tempRoot, 'missing-base-root') },
         profiles: [{ id: 'acme', name: 'Acme exports', rootPath: profileRoot }],
       }),
@@ -262,7 +262,7 @@ describe('HarnessAggregator', () => {
 
     const aggregator = new HarnessAggregator({
       getConfig: () => ({
-        enabled: { freebuff: false, codex: false, jsonl: true, 'jsonl:acme': false },
+        enabled: { 'chat-on-steroids': false, codex: false, jsonl: true, 'jsonl:acme': false },
         roots: {},
         profiles: [{ id: 'acme', name: 'Acme exports', rootPath: profileRoot }],
       }),
@@ -285,7 +285,7 @@ describe('HarnessAggregator', () => {
   it('reports detection-only harnesses without offering a reader or toggle', async () => {
     const aggregator = new HarnessAggregator({
       getConfig: () => ({
-        enabled: { freebuff: false, codex: false, jsonl: false },
+        enabled: { 'chat-on-steroids': false, codex: false, jsonl: false },
         roots: {},
         profiles: [],
       }),
@@ -311,15 +311,15 @@ describe('HarnessAggregator', () => {
     aggregator.dispose();
   });
 
-  it('reports the store roots selected by FREEBUFF_HOME and CODEX_HOME', async () => {
+  it('reports the store roots selected by CHAT_ON_STEROIDS_HOME and CODEX_HOME', async () => {
     tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-aggregator-'));
-    writeFreebuffFixture(tempRoot);
+    writeChatOnSteroidsFixture(tempRoot);
     const codexRoot = path.join(tempRoot, 'codex-root');
     fs.mkdirSync(path.join(codexRoot, 'sessions'), { recursive: true });
 
-    const previousFreebuff = process.env.FREEBUFF_HOME;
+    const previousChatOnSteroids = process.env.CHAT_ON_STEROIDS_HOME;
     const previousCodex = process.env.CODEX_HOME;
-    process.env.FREEBUFF_HOME = tempRoot;
+    process.env.CHAT_ON_STEROIDS_HOME = tempRoot;
     process.env.CODEX_HOME = codexRoot;
 
     const aggregator = new HarnessAggregator({
@@ -333,16 +333,16 @@ describe('HarnessAggregator', () => {
 
     try {
       const descriptors = await aggregator.listDescriptors();
-      expect(descriptors.find((descriptor) => descriptor.id === 'freebuff')?.root).toBe(
+      expect(descriptors.find((descriptor) => descriptor.id === 'chat-on-steroids')?.root).toBe(
         tempRoot
       );
       expect(descriptors.find((descriptor) => descriptor.id === 'codex')?.root).toBe(codexRoot);
     } finally {
       aggregator.dispose();
-      if (previousFreebuff === undefined) {
-        delete process.env.FREEBUFF_HOME;
+      if (previousChatOnSteroids === undefined) {
+        delete process.env.CHAT_ON_STEROIDS_HOME;
       } else {
-        process.env.FREEBUFF_HOME = previousFreebuff;
+        process.env.CHAT_ON_STEROIDS_HOME = previousChatOnSteroids;
       }
       if (previousCodex === undefined) {
         delete process.env.CODEX_HOME;
@@ -355,7 +355,7 @@ describe('HarnessAggregator', () => {
   it('does not shadow a real adapter with a detection-only row', async () => {
     const aggregator = new HarnessAggregator({
       getConfig: () => ({
-        enabled: { freebuff: false, codex: false, jsonl: false },
+        enabled: { 'chat-on-steroids': false, codex: false, jsonl: false },
         roots: {},
         profiles: [],
       }),
@@ -396,17 +396,17 @@ describe('HarnessAggregator', () => {
 
   it('describes enabled harnesses for Settings', async () => {
     tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-aggregator-'));
-    writeFreebuffFixture(tempRoot);
+    writeChatOnSteroidsFixture(tempRoot);
 
     const aggregator = aggregatorFor(tempRoot);
     await aggregator.scanProjects();
 
     const descriptors = await aggregator.listDescriptors();
-    const freebuff = descriptors.find((descriptor) => descriptor.id === 'freebuff');
+    const chatOnSteroids = descriptors.find((descriptor) => descriptor.id === 'chat-on-steroids');
     const codex = descriptors.find((descriptor) => descriptor.id === 'codex');
     const claude = descriptors.find((descriptor) => descriptor.id === 'claude');
 
-    expect(freebuff).toMatchObject({ available: true, projectCount: 1, kind: 'store' });
+    expect(chatOnSteroids).toMatchObject({ available: true, projectCount: 1, kind: 'store' });
     expect(codex?.enabled).toBe(false);
     expect(claude?.kind).toBe('files');
 

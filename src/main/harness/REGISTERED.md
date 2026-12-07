@@ -11,7 +11,8 @@
 
 Use a single harness registry (`HarnessRegistry` + `harnessRegistry`) with four
 built-in adapters: Claude (`claude`), Codex CLI (`codex`), generic JSON/JSONL
-exports (`jsonl`) and Chat On Steroids (`freebuff`, internal id retained). Route path consumers through
+exports (`jsonl`) and Chat On Steroids (`chat-on-steroids`). Route path consumers
+through
 `harnessRegistry.sessionSource('claude')` or `claudeAdapter.sessionSource()`;
 route store-backed projects through `HarnessAggregator`.
 

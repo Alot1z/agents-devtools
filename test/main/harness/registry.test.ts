@@ -3,18 +3,18 @@ import * as path from 'path';
 
 import { describe, expect, it } from 'vitest';
 
-import { freebuffAdapter } from './helpers';
+import { chatOnSteroidsAdapter } from './helpers';
 
 import { harnessRegistry } from '@main/harness';
 
 describe('harness registry', () => {
   it('registers Claude, Codex, JSONL and Chat On Steroids, with Chat On Steroids last', () => {
     const ids = harnessRegistry.listIdentities().map((identity) => identity.id);
-    expect(ids).toEqual(['claude', 'codex', 'jsonl', 'freebuff']);
+    expect(ids).toEqual(['claude', 'codex', 'jsonl', 'chat-on-steroids']);
   });
 
   it('resolves an adapter by id', () => {
-    expect(harnessRegistry.get('freebuff').identity.name).toBe('Chat On Steroids');
+    expect(harnessRegistry.get('chat-on-steroids').identity.name).toBe('Chat On Steroids');
     expect(harnessRegistry.get('codex').identity.name).toBe('Codex CLI');
   });
 
@@ -23,13 +23,13 @@ describe('harness registry', () => {
   });
 
   it('builds a Chat On Steroids store from a root override', () => {
-    const root = path.join(os.tmpdir(), 'freebuff-root');
-    const stores = freebuffAdapter.createStores({
+    const root = path.join(os.tmpdir(), 'chat-on-steroids-root');
+    const stores = chatOnSteroidsAdapter.createStores({
       rootPath: root,
       profiles: [],
     });
     expect(stores).toHaveLength(1);
-    expect(stores[0]?.harnessId).toBe('freebuff');
+    expect(stores[0]?.harnessId).toBe('chat-on-steroids');
     expect(stores[0]?.root).toBe(root);
     stores[0]?.dispose();
   });

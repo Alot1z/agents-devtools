@@ -169,7 +169,7 @@ docker run --rm -p 3456:3456 \
 |---|---|---|
 | `CLAUDE_ROOT` | `~/.claude` | Claude data directory |
 | `CODEX_HOME` | `~/.codex` | Codex rollout root |
-| `CHAT_ON_STEROIDS_HOME` | auto-detected | Chat On Steroids desktop store (legacy home variable still read) |
+| `CHAT_ON_STEROIDS_HOME` | auto-detected | Chat On Steroids desktop store (retired home variable is a one-time migration source) |
 | `HOST` | `0.0.0.0` | Bind address |
 | `PORT` | `3456` | Listen port |
 

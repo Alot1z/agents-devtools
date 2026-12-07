@@ -28,6 +28,8 @@
 
 import { extractToolCalls, extractToolResults } from '@main/utils/toolExtraction';
 
+import { RETIRED_SESSION_NOTICE } from '../chatOnSteroidsMigration';
+
 import { normalizeToolCall } from './toolNames';
 
 import type {
@@ -39,7 +41,7 @@ import type {
 } from '@main/types';
 
 /** Row shape read from the `messages` table. */
-export interface FreebuffMessageRow {
+export interface ChatOnSteroidsMessageRow {
   seq: number;
   role: string;
   parts_json: string;
@@ -48,7 +50,7 @@ export interface FreebuffMessageRow {
   attachments_json?: string | null;
 }
 
-export interface NormalizeFreebuffOptions {
+export interface NormalizeChatOnSteroidsOptions {
   threadId: string;
   model?: string;
   /** Used when a row has no timestamp (older or imported rows). */
@@ -287,7 +289,7 @@ function convertParts(partsJson: string): ConvertedRow {
         if (typeof record.text === 'string' && record.text.length > 0) {
           // Rewrite the legacy protocol string so the transcript never shows
           // the retired brand name. No other notice value is altered.
-          const text = record.text === 'freebuff-session-ended' ? 'session-ended' : record.text;
+          const text = record.text === RETIRED_SESSION_NOTICE ? 'session-ended' : record.text;
           notices.push(text);
         }
         break;
@@ -307,19 +309,19 @@ function convertParts(partsJson: string): ConvertedRow {
  * `seq` is the ordering key. Parent links are synthesised from that order
  * because the store does not record a parent id.
  */
-export function normalizeFreebuffMessages(
-  rows: FreebuffMessageRow[],
-  options: NormalizeFreebuffOptions
+export function normalizeChatOnSteroidsMessages(
+  rows: ChatOnSteroidsMessageRow[],
+  options: NormalizeChatOnSteroidsOptions
 ): ParsedMessage[] {
   const messages: ParsedMessage[] = [];
   let previousUuid: string | null = null;
   let previousTimestamp = options.fallbackTimestamp;
 
-  const appendNotice = (notices: string[], timestamp: number, row: FreebuffMessageRow): void => {
+  const appendNotice = (notices: string[], timestamp: number, row: ChatOnSteroidsMessageRow): void => {
     if (notices.length === 0) {
       return;
     }
-    const noticeUuid = `fb-${options.threadId}-${row.seq}-notice`;
+    const noticeUuid = `chat-on-steroids-${options.threadId}-${row.seq}-notice`;
     messages.push({
       uuid: noticeUuid,
       parentUuid: previousUuid,
@@ -355,7 +357,7 @@ export function normalizeFreebuffMessages(
       continue;
     }
 
-    const uuid = `fb-${options.threadId}-${row.seq}`;
+    const uuid = `chat-on-steroids-${options.threadId}-${row.seq}`;
     const isAssistant = row.role === 'assistant';
 
     messages.push({

@@ -9,6 +9,7 @@
  * - Handle JSON parse errors gracefully
  */
 
+import { migrateChatOnSteroidsConfig } from '@main/harness/chatOnSteroidsMigration';
 import { setClaudeBasePathOverride } from '@main/utils/pathDecoder';
 import { validateRegexPattern } from '@main/utils/regexValidation';
 import { createLogger } from '@shared/utils/logger';
@@ -379,7 +380,11 @@ export class ConfigManager {
 
       // Merge with defaults to ensure all fields exist
       const merged = this.mergeWithDefaults(parsed);
-      if (sourcePath !== this.configPath) {
+      const harnessMigration = migrateChatOnSteroidsConfig(merged.harnesses);
+      if (harnessMigration.changed) {
+        merged.harnesses = harnessMigration.config;
+      }
+      if (sourcePath !== this.configPath || harnessMigration.changed) {
         try {
           this.persistConfig(merged);
           logger.info(`Wrote migrated config to ${this.configPath}`);

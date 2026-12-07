@@ -5,14 +5,15 @@ import * as path from 'path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { FreebuffStore } from '@main/harness/stores/FreebuffStore';
+import { RETIRED_HOME_ENV } from '@main/harness/chatOnSteroidsMigration';
+import { ChatOnSteroidsStore } from '@main/harness/stores/ChatOnSteroidsStore';
 
 const DIR_NAME = 'fixture-project-11111111-2222-3333-4444-555555555555';
 
 let tempRoot: string | null = null;
 
 function buildFixture(): string {
-  tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'freebuff-store-'));
+  tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'chat-on-steroids-store-'));
   const projectDir = path.join(tempRoot, 'projects', DIR_NAME);
   fs.mkdirSync(projectDir, { recursive: true });
 
@@ -71,7 +72,7 @@ function buildFixture(): string {
     path.join(tempRoot, 'repo'),
     'Fixture thread',
     'open',
-    'codebuff',
+    'legacy-harness',
     'test/model',
     createdAt,
     createdAt + 5000,
@@ -145,16 +146,16 @@ afterEach(() => {
   }
 });
 
-describe('FreebuffStore', () => {
-  it('uses CHAT_ON_STEROIDS_HOME before the legacy home variable', () => {
+describe('ChatOnSteroidsStore', () => {
+  it('uses CHAT_ON_STEROIDS_HOME before the retired home variable', () => {
     const root = buildFixture();
     const previousBranded = process.env.CHAT_ON_STEROIDS_HOME;
-    const previousLegacy = process.env.FREEBUFF_HOME;
+    const previousRetired = process.env[RETIRED_HOME_ENV];
     process.env.CHAT_ON_STEROIDS_HOME = root;
-    process.env.FREEBUFF_HOME = path.join(os.tmpdir(), 'legacy-freebuff-root');
+    process.env[RETIRED_HOME_ENV] = path.join(os.tmpdir(), 'retired-chat-on-steroids-root');
 
     try {
-      const store = new FreebuffStore();
+      const store = new ChatOnSteroidsStore();
       expect(store.root).toBe(root);
       expect(store.displayName).toBe('Chat On Steroids');
       store.dispose();
@@ -164,17 +165,17 @@ describe('FreebuffStore', () => {
       } else {
         process.env.CHAT_ON_STEROIDS_HOME = previousBranded;
       }
-      if (previousLegacy === undefined) {
-        delete process.env.FREEBUFF_HOME;
+      if (previousRetired === undefined) {
+        delete process.env[RETIRED_HOME_ENV];
       } else {
-        process.env.FREEBUFF_HOME = previousLegacy;
+        process.env[RETIRED_HOME_ENV] = previousRetired;
       }
     }
   });
 
   it('reports the project from its database directory and row', async () => {
     const root = buildFixture();
-    const store = new FreebuffStore({ rootPath: root });
+    const store = new ChatOnSteroidsStore({ rootPath: root });
 
     expect(await store.isAvailable()).toBe(true);
     const projects = await store.listProjects();
@@ -190,7 +191,7 @@ describe('FreebuffStore', () => {
 
   it('lists threads as sessions, hiding empty containers', async () => {
     const root = buildFixture();
-    const store = new FreebuffStore({ rootPath: root });
+    const store = new ChatOnSteroidsStore({ rootPath: root });
 
     const sessions = await store.listSessions(DIR_NAME);
     expect(sessions).toHaveLength(1);
@@ -207,7 +208,7 @@ describe('FreebuffStore', () => {
 
   it('normalises tool calls, thinking and tool results for the renderer', async () => {
     const root = buildFixture();
-    const store = new FreebuffStore({ rootPath: root });
+    const store = new ChatOnSteroidsStore({ rootPath: root });
 
     const messages = await store.readMessages(DIR_NAME, 'thread-alpha');
     expect(messages[0]?.type).toBe('user');
@@ -243,7 +244,7 @@ describe('FreebuffStore', () => {
   });
 
   it('reads sessions whose schema omits optional thread and message columns', async () => {
-    tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'freebuff-store-old-'));
+    tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'chat-on-steroids-store-old-'));
     const projectDir = path.join(tempRoot, 'projects', DIR_NAME);
     fs.mkdirSync(projectDir, { recursive: true });
     const db = new DatabaseSync(path.join(projectDir, 'desktop-v2.db'));
@@ -271,7 +272,7 @@ describe('FreebuffStore', () => {
     );
     db.close();
 
-    const store = new FreebuffStore({ rootPath: tempRoot });
+    const store = new ChatOnSteroidsStore({ rootPath: tempRoot });
     const sessions = await store.listSessions(DIR_NAME);
     expect(sessions).toHaveLength(1);
     expect(sessions[0]).toMatchObject({ id: 'thread-old', messageCount: 2 });
@@ -286,7 +287,7 @@ describe('FreebuffStore', () => {
 
   it('fingerprints by database state and message count', async () => {
     const root = buildFixture();
-    const store = new FreebuffStore({ rootPath: root });
+    const store = new ChatOnSteroidsStore({ rootPath: root });
 
     const fingerprint = await store.fingerprint(DIR_NAME, 'thread-alpha');
     expect(fingerprint).toContain('|4|4');
@@ -295,12 +296,12 @@ describe('FreebuffStore', () => {
   });
 
   it('degrades to empty for a corrupt database instead of throwing', async () => {
-    tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'freebuff-store-corrupt-'));
+    tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'chat-on-steroids-store-corrupt-'));
     const projectDir = path.join(tempRoot, 'projects', DIR_NAME);
     fs.mkdirSync(projectDir, { recursive: true });
     fs.writeFileSync(path.join(projectDir, 'desktop-v2.db'), 'not a sqlite database');
 
-    const store = new FreebuffStore({ rootPath: tempRoot });
+    const store = new ChatOnSteroidsStore({ rootPath: tempRoot });
     expect(await store.isAvailable()).toBe(true);
     expect(await store.listSessions(DIR_NAME)).toEqual([]);
     expect(await store.readMessages(DIR_NAME, 'thread-alpha')).toEqual([]);
@@ -310,7 +311,7 @@ describe('FreebuffStore', () => {
   });
 
   it('degrades to empty for a missing root instead of throwing', async () => {
-    const store = new FreebuffStore({ rootPath: path.join(os.tmpdir(), 'freebuff-missing-root') });
+    const store = new ChatOnSteroidsStore({ rootPath: path.join(os.tmpdir(), 'chat-on-steroids-missing-root') });
     expect(await store.isAvailable()).toBe(false);
     expect(await store.listProjects()).toEqual([]);
     expect(await store.listSessions('nope')).toEqual([]);

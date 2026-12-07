@@ -40,7 +40,7 @@ describe('ipc guards', () => {
   });
 
   it('rejects harness project IDs with path separators or traversal', () => {
-    expect(validateProjectId('freebuff/../../etc').valid).toBe(false);
+    expect(validateProjectId('chat-on-steroids/../../etc').valid).toBe(false);
     expect(validateProjectId('..').valid).toBe(false);
   });
 

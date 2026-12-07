@@ -62,11 +62,11 @@ describe('HarnessRegistry', () => {
   it('has the built-in adapters registered, Claude first', () => {
     const registry = new HarnessRegistry();
     expect(registry.has('claude')).toBe(true);
-    expect(registry.has('freebuff')).toBe(true);
+    expect(registry.has('chat-on-steroids')).toBe(true);
     expect(registry.has('codex')).toBe(true);
     expect(registry.has('jsonl')).toBe(true);
     const ids = registry.listIdentities().map((identity) => identity.id);
-    expect(ids).toEqual(['claude', 'codex', 'jsonl', 'freebuff']);
+    expect(ids).toEqual(['claude', 'codex', 'jsonl', 'chat-on-steroids']);
   });
 
   it('falls back to claude for unknown ids (zero behavior change)', () => {

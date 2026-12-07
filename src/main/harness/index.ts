@@ -9,11 +9,11 @@
  * Decision record: see [REGISTERED.md](REGISTERED.md).
  */
 
+export { ChatOnSteroidsAdapter } from './ChatOnSteroidsAdapter';
 export { ClaudeAdapter, claudeAdapter } from './ClaudeAdapter';
 export { CodexAdapter } from './CodexAdapter';
 export type { HarnessProbeResult, ProbeOptions } from './detection';
 export { probeOtherHarnesses } from './detection';
-export { FreebuffAdapter } from './FreebuffAdapter';
 export { GenericJsonlAdapter } from './GenericJsonlAdapter';
 export { getHomeDir, resolveRoot } from './paths';
 export { HarnessRegistry, harnessRegistry } from './registry';

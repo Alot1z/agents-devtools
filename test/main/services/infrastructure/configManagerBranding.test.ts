@@ -4,6 +4,7 @@ import * as path from 'path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { RETIRED_HARNESS_ID } from '@main/harness/chatOnSteroidsMigration';
 import { ConfigManager } from '@main/services/infrastructure/ConfigManager';
 
 let tempRoot: string | null = null;
@@ -30,7 +31,7 @@ describe('ConfigManager branding migration', () => {
       JSON.stringify({
         general: { theme: 'light' },
         harnesses: {
-          enabled: { freebuff: false },
+          enabled: { [RETIRED_HARNESS_ID]: false },
           roots: {},
           profiles: [],
         },
@@ -42,12 +43,16 @@ describe('ConfigManager branding migration', () => {
     await manager.initialize();
 
     expect(manager.getConfig().general.theme).toBe('light');
-    expect(manager.getConfig().harnesses.enabled.freebuff).toBe(false);
+    expect(manager.getConfig().harnesses.enabled['chat-on-steroids']).toBe(false);
+    expect(manager.getConfig().harnesses.enabled[RETIRED_HARNESS_ID]).toBeUndefined();
     expect(fs.existsSync(nextPath)).toBe(true);
     const migrated = JSON.parse(fs.readFileSync(nextPath, 'utf8')) as {
       general: { theme: string };
+      harnesses: { enabled: Record<string, boolean> };
     };
     expect(migrated.general.theme).toBe('light');
+    expect(migrated.harnesses.enabled['chat-on-steroids']).toBe(false);
+    expect(migrated.harnesses.enabled[RETIRED_HARNESS_ID]).toBeUndefined();
   });
 
   it('prefers the new config file when both names exist', async () => {
