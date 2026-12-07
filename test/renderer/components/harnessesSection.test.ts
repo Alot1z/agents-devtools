@@ -25,18 +25,29 @@ vi.mock('@renderer/store', () => ({
   },
 }));
 
-import {
-  HarnessesSection,
-  containerSummary,
-} from '@renderer/components/settings/sections/HarnessesSection';
+import { HarnessesSection } from '@renderer/components/settings/sections/HarnessesSection';
+import { containerSummary } from '@renderer/utils/harnessContainer';
 
 const PROFILE = {
   id: 'acme',
   name: 'Acme exports',
-  rootPath: '/tmp/acme',
+  rootPath: '/fixtures/acme',
   format: 'jsonl' as const,
   fieldMap: { role: 'speaker', text: 'body', sessionId: 'thread' },
 };
+
+/**
+ * Lets React flush effects and pending promise callbacks inside `act`.
+ *
+ * `act` is typed to return void for a synchronous callback, so an async
+ * callback that never awaits is both a lint error and a weak flush; yielding
+ * once explicitly keeps the same behaviour the tests were written against.
+ */
+async function flush(): Promise<void> {
+  await act(async () => {
+    await Promise.resolve();
+  });
+}
 
 function inputValue(input: HTMLInputElement | HTMLTextAreaElement, value: string): void {
   const prototype =
@@ -68,7 +79,7 @@ describe('HarnessesSection profile editing', () => {
         id: 'claude',
         name: 'Claude Code',
         kind: 'files',
-        root: '/tmp/claude',
+        root: '/fixtures/claude',
         enabled: true,
         available: true,
         projectCount: 3,
@@ -77,7 +88,7 @@ describe('HarnessesSection profile editing', () => {
         id: 'jsonl',
         name: 'JSONL exports',
         kind: 'container',
-        root: '/tmp/harness-exports',
+        root: '/fixtures/harness-exports',
         enabled: true,
         available: true,
         projectCount: 7,
@@ -87,7 +98,7 @@ describe('HarnessesSection profile editing', () => {
         id: 'jsonl:acme',
         name: 'Acme exports',
         kind: 'store',
-        root: '/tmp/acme',
+        root: '/fixtures/acme',
         enabled: true,
         available: true,
         projectCount: 1,
@@ -96,7 +107,7 @@ describe('HarnessesSection profile editing', () => {
         id: 'jsonl:__root',
         name: 'JSONL exports',
         kind: 'store',
-        root: '/tmp/root-override',
+        root: '/fixtures/root-override',
         enabled: true,
         available: true,
         projectCount: 1,
@@ -106,7 +117,7 @@ describe('HarnessesSection profile editing', () => {
         id: 'gemini',
         name: 'Gemini CLI',
         kind: 'detected',
-        root: '/tmp/gemini',
+        root: '/fixtures/gemini',
         enabled: true,
         available: false,
         projectCount: 0,
@@ -134,16 +145,20 @@ describe('HarnessesSection profile editing', () => {
           updateConfig: mocks.updateConfig,
         })
       );
+      await Promise.resolve();
     });
   });
 
   afterEach(async () => {
-    await act(async () => root.unmount());
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
+    });
     container.remove();
     vi.clearAllMocks();
   });
 
-  it('renders detection-only rows without enable or root controls', async () => {
+  it('renders detection-only rows without enable or root controls', () => {
     const row = [...container.querySelectorAll('div.rounded-md.border.p-3')].find((element) =>
       element.textContent?.includes('Gemini CLI')
     );
@@ -159,31 +174,36 @@ describe('HarnessesSection profile editing', () => {
     mocks.updateConfig.mockResolvedValueOnce(false);
     const edit = container.querySelector<HTMLButtonElement>('button[title="Edit profile"]');
     expect(edit).not.toBeNull();
-    await act(async () => edit!.click());
+    await act(async () => {
+      edit!.click();
+      await Promise.resolve();
+    });
 
     await act(async () => {
       inputValue(byPlaceholder(container, 'Display name'), 'Unsaved rename');
+      await Promise.resolve();
     });
     const save = [...container.querySelectorAll('button')].find((button) =>
       button.textContent?.includes('Save profile')
     );
-    await act(async () => save!.click());
     await act(async () => {
+      save!.click();
       await Promise.resolve();
     });
+    await flush();
 
     expect(mocks.updateConfig).toHaveBeenCalledTimes(1);
     expect(byPlaceholder(container, 'Display name').value).toBe('Unsaved rename');
     expect(byPlaceholder(container, 'id (e.g. aider)').value).toBe('acme');
   });
 
-  it('renders the base JSONL container without a toggle or a misleading count', async () => {
+  it('renders the base JSONL container without a toggle or a misleading count', () => {
     const row = [...container.querySelectorAll('div.rounded-md.border.p-3')].find((element) =>
       element.textContent?.includes('Container —')
     );
     expect(row).toBeDefined();
     expect(row?.textContent).toContain('each profile/root row below');
-    expect(row?.textContent).not.toMatch(/\d+ projects/);
+    expect((row?.textContent ?? '').includes(' projects')).toBe(false);
     expect(row?.querySelector('input[type="checkbox"]')).toBeNull();
 
     // A container groups profile rows and owns no root, so it must not claim
@@ -195,7 +215,7 @@ describe('HarnessesSection profile editing', () => {
     expect(row?.textContent).toContain('1 profile');
   });
 
-  it('derives each row badge from its kind, with no fallback kind', async () => {
+  it('derives each row badge from its kind, with no fallback kind', () => {
     const badges = [...container.querySelectorAll('[data-kind]')].map((badge) => [
       badge.getAttribute('data-kind'),
       badge.textContent?.trim(),
@@ -210,7 +230,7 @@ describe('HarnessesSection profile editing', () => {
     ]);
   });
 
-  it('groups readable sources apart from detection-only rows', async () => {
+  it('groups readable sources apart from detection-only rows', () => {
     const readable = container.querySelector('[data-group="readable"]');
     const detected = container.querySelector('[data-group="detected"]');
 
@@ -230,11 +250,14 @@ describe('HarnessesSection profile editing', () => {
       'button[title="Prefill a JSON/JSONL profile from this root"]'
     );
     expect(button).not.toBeNull();
-    await act(async () => button!.click());
+    await act(async () => {
+      button!.click();
+      await Promise.resolve();
+    });
 
     expect(byPlaceholder(container, 'id (e.g. aider)').value).toBe('gemini');
     expect(byPlaceholder(container, 'Display name').value).toBe('Gemini CLI exports');
-    expect(byPlaceholder(container, 'Absolute folder').value).toBe('/tmp/gemini');
+    expect(byPlaceholder(container, 'Absolute folder').value).toBe('/fixtures/gemini');
     expect(container.querySelector('[data-prefill-note]')?.textContent).toContain(
       'Prefilled from Gemini CLI'
     );
@@ -248,7 +271,10 @@ describe('HarnessesSection profile editing', () => {
       (button) => button.textContent?.trim() === 'Cancel'
     );
     expect(cancel).toBeDefined();
-    await act(async () => cancel!.click());
+    await act(async () => {
+      cancel!.click();
+      await Promise.resolve();
+    });
 
     expect(byPlaceholder(container, 'id (e.g. aider)').value).toBe('');
     expect(byPlaceholder(container, 'Absolute folder').value).toBe('');
@@ -262,7 +288,7 @@ describe('HarnessesSection profile editing', () => {
     expect(containerSummary(2, 1)).toContain('2 profiles (1 available)');
   });
 
-  it('hides the enable toggle on the synthetic JSONL root-override row', async () => {
+  it('hides the enable toggle on the synthetic JSONL root-override row', () => {
     const row = [...container.querySelectorAll('div.rounded-md.border.p-3')].find((element) =>
       element.textContent?.includes('root override')
     );
@@ -276,18 +302,23 @@ describe('HarnessesSection profile editing', () => {
   it('clears the old enable flag when a profile id is renamed', async () => {
     const edit = container.querySelector<HTMLButtonElement>('button[title="Edit profile"]');
     expect(edit).not.toBeNull();
-    await act(async () => edit!.click());
+    await act(async () => {
+      edit!.click();
+      await Promise.resolve();
+    });
 
     await act(async () => {
       inputValue(byPlaceholder(container, 'id (e.g. aider)'), 'acme-renamed');
+      await Promise.resolve();
     });
     const save = [...container.querySelectorAll('button')].find((button) =>
       button.textContent?.includes('Save profile')
     );
-    await act(async () => save!.click());
     await act(async () => {
+      save!.click();
       await Promise.resolve();
     });
+    await flush();
 
     expect(mocks.updateConfig).toHaveBeenCalledTimes(1);
     const [, data] = mocks.updateConfig.mock.calls[0] as [
@@ -302,24 +333,29 @@ describe('HarnessesSection profile editing', () => {
   it('prefills an existing profile and saves it by its original id', async () => {
     const edit = container.querySelector<HTMLButtonElement>('button[title="Edit profile"]');
     expect(edit).not.toBeNull();
-    await act(async () => edit!.click());
+    await act(async () => {
+      edit!.click();
+      await Promise.resolve();
+    });
 
     expect(byPlaceholder(container, 'id (e.g. aider)').value).toBe('acme');
     expect(byPlaceholder(container, 'Display name').value).toBe('Acme exports');
-    expect(byPlaceholder(container, 'Absolute folder').value).toBe('/tmp/acme');
+    expect(byPlaceholder(container, 'Absolute folder').value).toBe('/fixtures/acme');
     expect(container.querySelector('textarea')?.value).toContain('"speaker"');
 
     await act(async () => {
       inputValue(byPlaceholder(container, 'Display name'), 'Acme renamed');
+      await Promise.resolve();
     });
     const save = [...container.querySelectorAll('button')].find((button) =>
       button.textContent?.includes('Save profile')
     );
     expect(save).toBeDefined();
-    await act(async () => save!.click());
     await act(async () => {
+      save!.click();
       await Promise.resolve();
     });
+    await flush();
 
     expect(mocks.updateConfig).toHaveBeenCalledTimes(1);
     const [section, data] = mocks.updateConfig.mock.calls[0] as [string, { profiles: unknown[] }];

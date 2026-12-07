@@ -71,7 +71,10 @@ describe('normalizeToolCall', () => {
   it('keeps str_replace with several replacements raw', () => {
     const result = normalizeToolCall('str_replace', {
       path: '/a.ts',
-      replacements: [{ oldString: 'a', newString: 'b' }, { oldString: 'c', newString: 'd' }],
+      replacements: [
+        { oldString: 'a', newString: 'b' },
+        { oldString: 'c', newString: 'd' },
+      ],
     });
     expect(result.name).toBe('str_replace');
   });
@@ -141,7 +144,14 @@ describe('normalizeChatOnSteroidsMessages', () => {
           'assistant',
           parts(
             { kind: 'reasoning', text: 'I should read the file' },
-            { kind: 'tool', id: 'call-1', toolName: 'read_files', input: { paths: ['/repo/a.ts'] }, status: 'success', output: 'file body' }
+            {
+              kind: 'tool',
+              id: 'call-1',
+              toolName: 'read_files',
+              input: { paths: ['/repo/a.ts'] },
+              status: 'success',
+              output: 'file body',
+            }
           )
         ),
       ],
@@ -154,7 +164,10 @@ describe('normalizeChatOnSteroidsMessages', () => {
 
     const assistant = messages[1];
     expect(assistant.type).toBe('assistant');
-    expect(assistant.content[0]).toMatchObject({ type: 'thinking', thinking: 'I should read the file' });
+    expect(assistant.content[0]).toMatchObject({
+      type: 'thinking',
+      thinking: 'I should read the file',
+    });
     expect(assistant.content[1]).toMatchObject({ type: 'tool_use', name: 'Read', id: 'call-1' });
 
     const result = messages[2];
@@ -202,6 +215,45 @@ describe('normalizeChatOnSteroidsMessages', () => {
         __originalInput: original,
       },
     });
+
+    // The mapped Task keeps the call id, so its result pairs back by id exactly
+    // like a native Task result: the card shows the output, not an empty shell.
+    const result = messages[1];
+    expect(result?.isMeta).toBe(true);
+    expect(result?.content[0]).toMatchObject({
+      type: 'tool_result',
+      tool_use_id: 'spawn-1',
+      content: 'done',
+      is_error: false,
+    });
+  });
+
+  it('preserves every per-agent parameter Task has no field for', () => {
+    const original = {
+      agents: [
+        {
+          agent_type: 'basher',
+          name: 'Tests',
+          prompt: 'Run the suite',
+          params: { command: 'bun test', timeout_seconds: 60 },
+          model: 'sonnet',
+        },
+      ],
+    };
+    const mapped = normalizeToolCall('spawn_agents', original);
+
+    expect(mapped.name).toBe('Task');
+    expect(mapped.input).toMatchObject({
+      description: 'Tests',
+      prompt: 'Run the suite',
+      subagent_type: 'basher',
+      __originalInput: original,
+    });
+    // `params` and `model` have no Task field with the same meaning, so they
+    // stay in the preserved input: nothing is dropped and nothing is renamed
+    // into a field it does not mean.
+    expect(mapped.input.params).toBeUndefined();
+    expect(mapped.input.model).toBeUndefined();
   });
 
   it('gives finished tools without a status a result, and leaves running tools pending', () => {
@@ -211,8 +263,19 @@ describe('normalizeChatOnSteroidsMessages', () => {
           1,
           'assistant',
           parts(
-            { kind: 'tool', id: 'done', toolName: 'write_file', input: { path: '/a.ts', content: 'x' } },
-            { kind: 'tool', id: 'running', toolName: 'run_terminal_command', input: { command: 'sleep 10' }, status: 'running' }
+            {
+              kind: 'tool',
+              id: 'done',
+              toolName: 'write_file',
+              input: { path: '/a.ts', content: 'x' },
+            },
+            {
+              kind: 'tool',
+              id: 'running',
+              toolName: 'run_terminal_command',
+              input: { command: 'sleep 10' },
+              status: 'running',
+            }
           )
         ),
       ],
