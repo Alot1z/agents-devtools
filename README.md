@@ -172,7 +172,7 @@ See [the profile contract](docs/HARNESS-MATRIX.md#generic-jsonjsonl-profile-cont
 
 - Configuration: `~/.claude/agents-devtools-config.json`
 - Notifications: `~/.claude/agents-devtools-notifications.json`
-- Existing `claude-devtools-*` config and notification files are read once and migrated automatically.
+- Existing legacy config and notification files from before the rebrand are read once and migrated automatically.
 - Claude sessions: `~/.claude/projects/`
 - Freebuff / CoS and Codex stores are opened read-only.
 

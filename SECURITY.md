@@ -18,7 +18,7 @@ In standalone mode (Docker or `node dist-standalone/index.cjs`), the auto-update
 
 - Session data is read **locally** from the configured harness roots: Claude Code (`~/.claude/`), Freebuff / CoS, Codex CLI and user-configured JSON / JSONL folders. It never leaves your machine.
 - The app does not write to harness session files. Volume mounts in Docker use `:ro` (read-only) by default.
-- Configuration is stored at `~/.claude/agents-devtools-config.json` on the local filesystem. Legacy `claude-devtools-config.json` and notification history are migrated on first read.
+- Configuration is stored at `~/.claude/agents-devtools-config.json` on the local filesystem. Legacy pre-fork config and notification history are migrated on first read.
 - No data is sent to Anthropic, OpenAI, GitHub (other than the auto-updater in Electron mode), or any other third party.
 
 ## Docker Network Isolation
