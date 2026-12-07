@@ -152,6 +152,9 @@ describe('HarnessAggregator', () => {
 
     const descriptors = await aggregator.listDescriptors();
     expect(descriptors.find((descriptor) => descriptor.id === 'jsonl')).toMatchObject({
+      // The base JSONL row groups the profile rows; it reads nothing itself, so
+      // it must not be declared as a store.
+      kind: 'container',
       available: false,
       projectCount: 0,
     });
@@ -409,6 +412,20 @@ describe('HarnessAggregator', () => {
     expect(chatOnSteroids).toMatchObject({ available: true, projectCount: 1, kind: 'store' });
     expect(codex?.enabled).toBe(false);
     expect(claude?.kind).toBe('files');
+
+    // Row shape is declared by the adapter, not inferred from "has stores":
+    // only the JSONL profile container reports `container`, and every row uses
+    // a kind the Settings badge can label.
+    const byId = new Map(descriptors.map((descriptor) => [descriptor.id, descriptor]));
+    expect(byId.get('jsonl')?.kind).toBe('container');
+    expect(byId.get('jsonl')?.projectCount).toBe(0);
+    expect(descriptors.filter((descriptor) => descriptor.kind === 'container').map((d) => d.id)).toEqual([
+      'jsonl',
+    ]);
+    const knownKinds = new Set(['files', 'store', 'container', 'detected']);
+    expect(
+      descriptors.filter((descriptor) => !knownKinds.has(descriptor.kind)).map((d) => d.id)
+    ).toEqual([]);
 
     aggregator.dispose();
   });

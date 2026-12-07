@@ -35,6 +35,9 @@ export class GenericJsonlAdapter implements HarnessAdapter {
     id: 'jsonl',
     name: 'JSONL exports',
     source: 'config',
+    // Owns no root of its own: it emits one row per profile, so this row is a
+    // group header, not a readable store.
+    descriptorKind: 'container',
     detectInfo: 'user-configured folders of Claude-shaped JSONL',
   };
 

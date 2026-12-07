@@ -29,6 +29,21 @@ type HarnessConfig = NonNullable<AppConfig['harnesses']>;
 
 const EMPTY: HarnessConfig = { enabled: {}, roots: {}, profiles: [] };
 
+/**
+ * Badge text per descriptor kind.
+ *
+ * A total Record rather than a fallback chain: TypeScript requires a label for
+ * every kind, and a kind with no label renders nothing instead of silently
+ * reusing "store" for something that is not a store (the container row for
+ * JSONL profiles was mislabelled that way).
+ */
+const ROW_KIND_LABEL: Record<HarnessDescriptor['kind'], string> = {
+  files: 'JSONL tree',
+  store: 'store',
+  container: 'container',
+  detected: 'detection only',
+};
+
 function harnessConfigOf(config: AppConfig): HarnessConfig {
   const raw = config.harnesses;
   if (!raw) {
@@ -294,16 +309,13 @@ export const HarnessesSection = ({
                       </span>
                       <span
                         className="rounded px-1.5 py-0.5 text-[10px]"
+                        data-kind={descriptor.kind}
                         style={{
                           backgroundColor: 'var(--color-surface-raised)',
                           color: 'var(--color-text-muted)',
                         }}
                       >
-                        {descriptor.kind === 'files'
-                          ? 'JSONL tree'
-                          : descriptor.kind === 'detected'
-                            ? 'detection only'
-                            : 'store'}
+                        {ROW_KIND_LABEL[descriptor.kind]}
                       </span>
                       {descriptor.available ? (
                         <span className="flex items-center gap-1 text-[10px] text-emerald-400">

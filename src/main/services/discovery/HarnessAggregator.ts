@@ -532,6 +532,9 @@ export class HarnessAggregator {
     for (const adapter of harnessRegistry.list()) {
       const id = adapter.identity.id;
       const isStore = typeof adapter.createStores === 'function';
+      // A container adapter has stores but no root of its own: its row groups
+      // the per-profile rows instead of reading anything itself.
+      const descriptorKind = adapter.identity.descriptorKind ?? (isStore ? 'store' : 'files');
       // The store applies CODEX_HOME / CHAT_ON_STEROIDS_HOME; report the directory it
       // actually reads, not only the adapter's conventional default.
       const storeRoot = id === 'jsonl' ? undefined : storeRootByHarness.get(id);
@@ -558,7 +561,7 @@ export class HarnessAggregator {
       descriptors.push({
         id,
         name: adapter.identity.name,
-        kind: isStore ? 'store' : 'files',
+        kind: descriptorKind,
         root,
         enabled: id === 'jsonl' || config.enabled?.[id] !== false,
         available,

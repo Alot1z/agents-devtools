@@ -60,9 +60,18 @@ describe('HarnessesSection profile editing', () => {
   beforeEach(async () => {
     mocks.list.mockResolvedValue([
       {
+        id: 'claude',
+        name: 'Claude Code',
+        kind: 'files',
+        root: '/tmp/claude',
+        enabled: true,
+        available: true,
+        projectCount: 3,
+      } satisfies HarnessDescriptor,
+      {
         id: 'jsonl',
         name: 'JSONL exports',
-        kind: 'store',
+        kind: 'container',
         root: '/tmp/harness-exports',
         enabled: true,
         available: true,
@@ -171,6 +180,42 @@ describe('HarnessesSection profile editing', () => {
     expect(row?.textContent).toContain('each profile/root row below');
     expect(row?.textContent).not.toMatch(/\d+ projects/);
     expect(row?.querySelector('input[type="checkbox"]')).toBeNull();
+
+    // A container groups profile rows and owns no root, so it must not claim
+    // the `store` transport badge.
+    const badge = row?.querySelector('[data-kind]');
+    expect(badge?.getAttribute('data-kind')).toBe('container');
+    expect(badge?.textContent?.trim()).toBe('container');
+    expect(badge?.textContent?.trim()).not.toBe('store');
+  });
+
+  it('derives each row badge from its kind, with no fallback kind', async () => {
+    // Only the descriptor list; the "add profile" form card reuses the row classes.
+    const list = container.querySelector('div.space-y-3');
+    const rows = list ? ([...list.children] as HTMLElement[]) : [];
+    expect(rows.length).toBeGreaterThanOrEqual(4);
+    const badgeOf = (needle: string): { kind: string | null; label: string } => {
+      const row = rows.find((element) => element.textContent?.includes(needle));
+      if (!row) {
+        throw new Error(`no row for ${needle}`);
+      }
+      const badge = row.querySelector('[data-kind]');
+      if (!badge) {
+        throw new Error(`no badge for ${needle}`);
+      }
+      return { kind: badge.getAttribute('data-kind'), label: badge.textContent?.trim() ?? '' };
+    };
+
+    expect(badgeOf('Claude Code')).toEqual({ kind: 'files', label: 'JSONL tree' });
+    expect(badgeOf('Acme exports')).toEqual({ kind: 'store', label: 'store' });
+    expect(badgeOf('Container —')).toEqual({ kind: 'container', label: 'container' });
+    expect(badgeOf('Gemini CLI')).toEqual({ kind: 'detected', label: 'detection only' });
+
+    // Every rendered row carries a badge, and no two kinds collapse to one label.
+    const labels = rows.map((row) => row.querySelector('[data-kind]')?.textContent?.trim());
+    expect(labels.every((label) => typeof label === 'string' && label.length > 0)).toBe(true);
+    const kinds = new Map(rows.map((row) => [row.querySelector('[data-kind]')?.getAttribute('data-kind'), row.querySelector('[data-kind]')?.textContent?.trim()]));
+    expect(new Set(kinds.values()).size).toBe(kinds.size);
   });
 
   it('hides the enable toggle on the synthetic JSONL root-override row', async () => {

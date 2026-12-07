@@ -46,6 +46,17 @@ export type HarnessId = string;
  * Static harness identity, independent of runtime override state.
  */
 export interface HarnessIdentity {
+  /**
+   * How this adapter appears in Settings -> Harnesses.
+   *
+   * `store` is an adapter that reads a session store of its own. `container`
+   * is an adapter that owns no root and produces one row per configured
+   * profile, so the adapter row itself is only a group header. Deriving the
+   * row shape from "has createStores" would label a container as a store and
+   * claim a transport it does not have.
+   */
+  descriptorKind?: 'store' | 'container';
+
   /** Stable, lowercase id used for registry lookup */
   id: HarnessId;
   /** Human-readable display name */

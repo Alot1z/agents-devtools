@@ -367,8 +367,12 @@ export interface HarnessDescriptor {
   id: string;
   /** Display name */
   name: string;
-  /** `files` for the built-in Claude tree, `store` for readable adapters, `detected` for probe-only harnesses */
-  kind: 'files' | 'store' | 'detected';
+  /**
+   * `files` for the built-in Claude tree, `store` for readable adapters,
+   * `container` for an adapter that only groups per-profile rows (no root of
+   * its own), `detected` for probe-only harnesses.
+   */
+  kind: 'files' | 'store' | 'container' | 'detected';
   /** Configured root or adapter default */
   root: string;
   /** Whether the harness is enabled in config */
