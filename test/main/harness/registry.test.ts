@@ -8,13 +8,13 @@ import { freebuffAdapter } from './helpers';
 import { harnessRegistry } from '@main/harness';
 
 describe('harness registry', () => {
-  it('registers Claude, Freebuff, Codex and the generic JSONL adapter', () => {
+  it('registers Claude, Codex, JSONL and Chat On Steroids, with Chat On Steroids last', () => {
     const ids = harnessRegistry.listIdentities().map((identity) => identity.id);
-    expect(ids).toEqual(['claude', 'freebuff', 'codex', 'jsonl']);
+    expect(ids).toEqual(['claude', 'codex', 'jsonl', 'freebuff']);
   });
 
   it('resolves an adapter by id', () => {
-    expect(harnessRegistry.get('freebuff').identity.name).toBe('Freebuff / CoS');
+    expect(harnessRegistry.get('freebuff').identity.name).toBe('Chat On Steroids');
     expect(harnessRegistry.get('codex').identity.name).toBe('Codex CLI');
   });
 
@@ -22,7 +22,7 @@ describe('harness registry', () => {
     expect(harnessRegistry.get('does-not-exist').identity.id).toBe('claude');
   });
 
-  it('builds a Freebuff store from a root override', () => {
+  it('builds a Chat On Steroids store from a root override', () => {
     const root = path.join(os.tmpdir(), 'freebuff-root');
     const stores = freebuffAdapter.createStores({
       rootPath: root,

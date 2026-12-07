@@ -2,17 +2,21 @@
 # agents-devtools standalone Docker image
 #
 # Runs the HTTP server without Electron, serving the full UI over HTTP.
-# Mount your ~/.claude directory to make session data available.
+# Kiri, Docker Desktop, Colima and any Docker Engine API runtime work unchanged.
 #
 # Build:  docker build -t agents-devtools .
-# Run:    docker run -p 3456:3456 -v ~/.claude:/data/.claude:ro agents-devtools
+# Run:    docker run --rm -p 3456:3456 \
+#           -v "$HOME/.claude:/data/.claude:ro" \
+#           -v "$HOME/.codex:/data/.codex:ro" \
+#           -v "$CHAT_ON_STEROIDS_DIR:/data/chat-on-steroids:ro" \
+#           agents-devtools
 # =============================================================================
 
-FROM node:20-slim AS builder
+FROM node:22-slim AS builder
 
 WORKDIR /app
 
-# Enable corepack for pnpm
+# Enable corepack for pnpm; package.json pins the exact pnpm version.
 RUN corepack enable
 
 # Install dependencies first (better layer caching)
@@ -26,7 +30,12 @@ RUN pnpm standalone:build
 # =============================================================================
 # Production stage — minimal image with only the built output
 # =============================================================================
-FROM node:20-slim
+FROM node:22-slim
+
+LABEL org.opencontainers.image.title="agents-devtools" \
+      org.opencontainers.image.description="Local-first, read-only session debugger for coding agents" \
+      org.opencontainers.image.source="https://github.com/Alot1z/agents-devtools" \
+      org.opencontainers.image.licenses="MIT"
 
 WORKDIR /app
 
@@ -42,14 +51,23 @@ RUN pnpm install --frozen-lockfile --prod
 COPY --from=builder /app/dist-standalone ./dist-standalone
 COPY --from=builder /app/out/renderer ./out/renderer
 
-# Create data directory for Claude session mount
-RUN mkdir -p /data/.claude
+# Data roots are mounted by compose. Keep the image readable by the non-root
+# runtime user; configuration writes are intentionally limited to mounted data.
+RUN mkdir -p /data/.claude /data/.codex /data/chat-on-steroids \
+    && chown -R node:node /app /data
 
 ENV NODE_ENV=production
 ENV CLAUDE_ROOT=/data/.claude
+ENV CODEX_HOME=/data/.codex
+ENV CHAT_ON_STEROIDS_HOME=/data/chat-on-steroids
 ENV HOST=0.0.0.0
 ENV PORT=3456
 
 EXPOSE 3456
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3456) + '/api/version').then(r => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1));"
+
+USER node
 
 CMD ["node", "dist-standalone/index.cjs"]

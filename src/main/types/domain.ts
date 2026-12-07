@@ -58,7 +58,7 @@ export interface Project {
   /** Unix timestamp of most recent session activity */
   mostRecentSession?: number;
   /**
-   * Harness that owns this project (e.g. `claude`, `freebuff`, `codex`,
+   * Harness that owns this project (e.g. `claude`, `codex`, `jsonl`,
    * `jsonl:<profile>`). Absent on older snapshots and treated as `claude`.
    */
   harness?: string;

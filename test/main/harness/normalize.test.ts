@@ -301,7 +301,7 @@ describe('normalizeFreebuffMessages', () => {
     expect(messages[0]?.content[0]).toMatchObject({ type: 'text', text: 'answer' });
     expect(messages[2]?.content[0]).toMatchObject({
       type: 'text',
-      text: 'freebuff-session-ended',
+      text: 'session-ended',
     });
   });
 

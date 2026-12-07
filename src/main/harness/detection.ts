@@ -16,7 +16,7 @@ import * as path from 'path';
 import { getHomeDir } from './paths';
 
 export interface HarnessProbeResult {
-  /** Stable id (`gemini`, `continue`, `opencode`, `deepseek`) */
+  /** Stable id (`gemini`, `cursor`, `cline`, `windsurf`, …) */
   id: string;
   /** Display name */
   name: string;
@@ -108,6 +108,172 @@ const DEFINITIONS: readonly ProbeDefinition[] = [
         envPath(home, env.LOCALAPPDATA, 'deepseek'),
         envPath(home, env.APPDATA, 'DeepSeek'),
         path.join(home, '.deepseek'),
+      ]),
+  },
+  {
+    id: 'cursor',
+    name: 'Cursor',
+    roots: (home, env) =>
+      unique([
+        absolute(env.CURSOR_HOME, home),
+        envPath(home, env.APPDATA, 'Cursor', 'User', 'globalStorage'),
+        envPath(home, env.XDG_CONFIG_HOME, 'Cursor', 'User', 'globalStorage'),
+        path.join(home, 'Library', 'Application Support', 'Cursor', 'User', 'globalStorage'),
+        path.join(home, '.config', 'Cursor', 'User', 'globalStorage'),
+        path.join(home, '.cursor'),
+      ]),
+  },
+  {
+    id: 'cline',
+    name: 'Cline',
+    roots: (home, env) =>
+      unique([
+        absolute(env.CLINE_HOME, home),
+        path.join(home, '.cline'),
+        envPath(home, env.APPDATA, 'Code', 'User', 'globalStorage', 'saoudrizwan.claude-dev'),
+        envPath(
+          home,
+          env.XDG_CONFIG_HOME,
+          'Code',
+          'User',
+          'globalStorage',
+          'saoudrizwan.claude-dev'
+        ),
+        path.join(
+          home,
+          '.config',
+          'Code',
+          'User',
+          'globalStorage',
+          'saoudrizwan.claude-dev'
+        ),
+        path.join(
+          home,
+          'Library',
+          'Application Support',
+          'Code',
+          'User',
+          'globalStorage',
+          'saoudrizwan.claude-dev'
+        ),
+      ]),
+  },
+  {
+    id: 'roo',
+    name: 'Roo Code',
+    roots: (home, env) =>
+      unique([
+        absolute(env.ROO_HOME, home),
+        path.join(home, '.roo'),
+        envPath(
+          home,
+          env.APPDATA,
+          'Code',
+          'User',
+          'globalStorage',
+          'rooveterinaryinc.roo-cline'
+        ),
+        envPath(
+          home,
+          env.APPDATA,
+          'Code',
+          'User',
+          'globalStorage',
+          'rooveterinaryinc.roo-code'
+        ),
+        path.join(
+          home,
+          '.config',
+          'Code',
+          'User',
+          'globalStorage',
+          'rooveterinaryinc.roo-cline'
+        ),
+        path.join(
+          home,
+          'Library',
+          'Application Support',
+          'Code',
+          'User',
+          'globalStorage',
+          'rooveterinaryinc.roo-cline'
+        ),
+      ]),
+  },
+  {
+    id: 'goose',
+    name: 'Goose',
+    roots: (home, env) =>
+      unique([
+        envPath(home, env.GOOSE_PATH_ROOT, 'data'),
+        absolute(env.GOOSE_HOME, home),
+        path.join(home, '.local', 'share', 'goose'),
+        envPath(home, env.APPDATA, 'Block', 'goose', 'data'),
+      ]),
+    sessionSubdir: 'sessions',
+  },
+  {
+    id: 'copilot',
+    name: 'Copilot CLI',
+    roots: (home, env) =>
+      unique([
+        absolute(env.COPILOT_HOME, home),
+        path.join(home, '.copilot'),
+        envPath(home, env.APPDATA, 'Copilot'),
+      ]),
+    sessionSubdir: 'session-state',
+  },
+  {
+    id: 'qwen',
+    name: 'Qwen Code',
+    roots: (home, env) =>
+      unique([
+        absolute(env.QWEN_HOME, home),
+        path.join(home, '.qwen'),
+        envPath(home, env.XDG_DATA_HOME, 'qwen'),
+      ]),
+    sessionSubdir: 'projects',
+  },
+  {
+    id: 'kimi',
+    name: 'Kimi Code',
+    roots: (home, env) =>
+      unique([
+        absolute(env.KIMI_CODE_HOME, home),
+        path.join(home, '.kimi-code'),
+        envPath(home, env.XDG_DATA_HOME, 'kimi-code'),
+      ]),
+    sessionSubdir: 'sessions',
+  },
+  {
+    id: 'openhands',
+    name: 'OpenHands',
+    roots: (home, env) =>
+      unique([
+        absolute(env.OPENHANDS_HOME, home),
+        path.join(home, '.openhands'),
+        path.join(home, '.local', 'share', 'openhands'),
+      ]),
+  },
+  {
+    id: 'antigravity',
+    name: 'Antigravity',
+    roots: (home, env) =>
+      unique([
+        absolute(env.ANTIGRAVITY_HOME, home),
+        path.join(home, '.gemini', 'antigravity'),
+        path.join(home, '.antigravity'),
+      ]),
+  },
+  {
+    id: 'windsurf',
+    name: 'Windsurf',
+    roots: (home, env) =>
+      unique([
+        absolute(env.WINDSURF_HOME, home),
+        path.join(home, '.codeium', 'windsurf'),
+        envPath(home, env.APPDATA, 'Windsurf'),
+        path.join(home, '.config', 'Windsurf'),
       ]),
   },
 ];

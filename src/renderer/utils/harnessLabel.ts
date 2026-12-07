@@ -6,7 +6,7 @@
  */
 
 const NAMES: Record<string, string> = {
-  freebuff: 'Freebuff',
+  freebuff: 'Chat On Steroids',
   codex: 'Codex',
 };
 

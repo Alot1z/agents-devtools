@@ -1,10 +1,21 @@
 # =============================================================================
 # agents-devtools — Docker Compose
 #
-# Quick start:
-#   docker compose up
+# Recommended container runtime: Kiri (https://runkiri.com). Kiri speaks the
+# Docker Engine API, so this file is unchanged:
+#
+#   brew install --cask libracoder/kiri/kiri
+#   docker context use kiri
+#   docker compose up --build
+#
+# Docker Desktop, Colima and a remote Docker host work the same way. If you use
+# another runtime, just run `docker compose up --build`.
 #
 # Then open http://localhost:3456 in your browser.
+#
+# Every mount is read-only. Uncomment/remove the roots you do not use; Docker
+# will create an empty host directory for a missing path. Set any *_DIR variable
+# in a .env file to point at a non-standard location.
 #
 # Security note:
 #   The standalone server has zero outbound network calls — no telemetry,
@@ -18,12 +29,52 @@ services:
     ports:
       - "${PORT:-3456}:3456"
     volumes:
+      # Readers
       - ${CLAUDE_DIR:-~/.claude}:/data/.claude:ro
+      - ${CODEX_DIR:-~/.codex}:/data/.codex:ro
+      - ${CHAT_ON_STEROIDS_DIR:-~/.config/freebuff-desktop}:/data/chat-on-steroids:ro
+      # Detection-only roots (Settings shows whether each one exists)
+      - ${CURSOR_DIR:-~/.cursor}:/data/cursor:ro
+      - ${CLINE_DIR:-~/.cline}:/data/cline:ro
+      - ${ROO_DIR:-~/.roo}:/data/roo:ro
+      - ${GOOSE_DIR:-~/.local/share/goose}:/data/goose:ro
+      - ${COPILOT_DIR:-~/.copilot}:/data/copilot:ro
+      - ${QWEN_DIR:-~/.qwen}:/data/qwen:ro
+      - ${KIMI_DIR:-~/.kimi-code}:/data/kimi:ro
+      - ${OPENHANDS_DIR:-~/.openhands}:/data/openhands:ro
+      - ${ANTIGRAVITY_DIR:-~/.gemini/antigravity}:/data/antigravity:ro
+      - ${WINDSURF_DIR:-~/.codeium/windsurf}:/data/windsurf:ro
     environment:
       - NODE_ENV=production
       - CLAUDE_ROOT=/data/.claude
+      - CODEX_HOME=/data/.codex
+      - CHAT_ON_STEROIDS_HOME=/data/chat-on-steroids
+      - CURSOR_HOME=/data/cursor
+      - CLINE_HOME=/data/cline
+      - ROO_HOME=/data/roo
+      - GOOSE_HOME=/data/goose
+      - COPILOT_HOME=/data/copilot
+      - QWEN_HOME=/data/qwen
+      - KIMI_CODE_HOME=/data/kimi
+      - OPENHANDS_HOME=/data/openhands
+      - ANTIGRAVITY_HOME=/data/antigravity
+      - WINDSURF_HOME=/data/windsurf
       - HOST=0.0.0.0
       - PORT=3456
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3456/api/version').then(r => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1));"
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
     restart: unless-stopped
     # Uncomment for maximum network isolation (no outbound connections):
     # network_mode: "none"

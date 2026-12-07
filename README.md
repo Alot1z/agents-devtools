@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <sub>A local-first session debugger for coding agents. Read Claude Code, Freebuff / CoS, Codex CLI and JSON/JSONL exports in one fast, inspectable interface.</sub>
+  <sub><strong>all .agents</strong> — one local flight recorder. Read Claude Code, Codex CLI, JSON/JSONL exports and Chat On Steroids in one fast, inspectable interface.</sub>
 </p>
 
 <p align="center">
@@ -44,13 +44,23 @@ Everything is local and read-only. No wrappers, no API keys, no telemetry, no cl
 | Harness | Status | Where it reads from |
 |---|---|---|
 | **Claude Code** | Supported, unchanged | `~/.claude/projects/**/*.jsonl` |
-| **Freebuff / CoS** | Supported, read-only | `~/.config/freebuff-desktop/projects/*/desktop-v2.db` |
 | **Codex CLI** | Supported, read-only | `~/.codex/sessions/**/rollout-*.jsonl` |
 | **JSON / JSONL exports** | Supported, configurable | Any local folder, with or without a field map |
+| **Chat On Steroids** | Supported, read-only | Auto-detected desktop store: `projects/*/desktop-v2.db` (`CHAT_ON_STEROIDS_HOME` or Settings override) |
 | **Gemini CLI** | Detection only | Root probe; no reader yet |
 | **Continue** | Detection only | Root probe; no reader yet |
 | **OpenCode** | Detection only | Root probe; no reader yet |
 | **DeepSeek Harness** | Detection only | Root probe; no reader yet |
+| **Cursor** | Detection only | Editor global storage / `~/.cursor`; no reader yet |
+| **Cline** | Detection only | `~/.cline` / VS Code global storage; no reader yet |
+| **Roo Code** | Detection only | `~/.roo` / VS Code global storage; no reader yet |
+| **Goose** | Detection only | `~/.local/share/goose` / Windows app data; no reader yet |
+| **Copilot CLI** | Detection only | `~/.copilot`; no reader yet |
+| **Qwen Code** | Detection only | `~/.qwen`; no reader yet |
+| **Kimi Code** | Detection only | `~/.kimi-code`; no reader yet |
+| **OpenHands** | Detection only | `~/.openhands` / XDG data; no reader yet |
+| **Antigravity** | Detection only | `~/.gemini/antigravity*`; no reader yet |
+| **Windsurf** | Detection only | `~/.codeium/windsurf` / app data; no reader yet |
 
 The full harness contract, storage formats and limitations live in [HARNESS-ADAPTERS.md](HARNESS-ADAPTERS.md) and the [harness matrix](docs/HARNESS-MATRIX.md).
 
@@ -69,7 +79,7 @@ The full harness contract, storage formats and limitations live in [HARNESS-ADAP
 
 ### Core features
 
-- **Multi-harness transcripts** — session headers name their source; Freebuff and Codex sessions never masquerade as Claude.
+- **Multi-harness transcripts** — session headers name their source; Chat On Steroids sessions never masquerade as Claude.
 - **Tool inspector** — dedicated Read, Edit, Bash and generic tool viewers, plus the raw input when a normalized name would hide information.
 - **Single-agent Task cards** — a one-agent `spawn_agents` call maps to the familiar `Task` card, preserving `__originalTool` and `__originalInput`.
 - **Context reconstruction** — see what is in the window, what was compacted away, and what each turn actually costs.
@@ -84,7 +94,7 @@ The full harness contract, storage formats and limitations live in [HARNESS-ADAP
 The upstream project is an excellent Claude Code debugger. This fork keeps that foundation and extends it for people who use more than one coding agent:
 
 1. **Harness seam** — one registry and adapter contract owns root discovery, parsing and normalization.
-2. **Additional stores** — Freebuff / CoS SQLite, Codex rollouts, and generic JSON / JSONL folders.
+2. **Additional stores** — Chat On Steroids SQLite (legacy desktop store), Codex rollouts, and generic JSON / JSONL folders.
 3. **Settings control** — every configurable source has a live row, enable state and root override in Settings → Harnesses.
 4. **Honest detection** — installed harnesses without a verified reader appear as detection-only rows instead of pretending to work.
 5. **Rebranded identity** — `agents-devtools` throughout the app, package, docs, Docker image and release pipeline.
@@ -117,36 +127,67 @@ Prebuilt installers are not published on this fork yet. The release workflow is 
 
 ### Docker / standalone
 
-Run the same UI without Electron, in Docker or on a headless machine:
+Run the same UI without Electron, in Docker, Kiri or on a headless machine.
+
+**Recommended runtime: [Kiri](https://runkiri.com).** Kiri speaks the Docker
+Engine API, so the image, `docker-compose.yml`, healthcheck and every Docker
+command are unchanged. Install it, select its context once, then run compose:
 
 ```bash
-docker compose up
+# macOS
+brew install --cask libracoder/kiri/kiri
+# Linux
+curl -fsSL https://runkiri.com/install.sh | bash
+# Windows: download the installer from https://runkiri.com/download
+
+docker context use kiri
+docker compose up --build
 # Open http://localhost:3456
 ```
 
-Or manually:
+Docker Desktop, Colima, Podman's Docker API and a remote Docker host work the
+same way; omit the `docker context` step if you already use one of them.
+
+The compose file mounts the Claude, Codex and Chat On Steroids stores, plus the
+detection-only roots for Cursor, Cline, Roo Code, Goose, Copilot CLI, Qwen Code,
+Kimi Code, OpenHands, Antigravity and Windsurf — all read-only. Remove any
+mounts you do not use, or set the matching `*_DIR` variable in `.env`.
+
+Or run one container manually. Set `CHAT_ON_STEROIDS_DIR` to the path shown by
+Settings → Harnesses for the Chat On Steroids row:
 
 ```bash
 docker build -t agents-devtools .
-docker run -p 3456:3456 -v ~/.claude:/data/.claude:ro agents-devtools
+docker run --rm -p 3456:3456 \
+  -v "$HOME/.claude:/data/.claude:ro" \
+  -v "$HOME/.codex:/data/.codex:ro" \
+  -v "$CHAT_ON_STEROIDS_DIR:/data/chat-on-steroids:ro" \
+  agents-devtools
 ```
 
 | Variable | Default | Description |
 |---|---|---|
-| `CLAUDE_ROOT` | `~/.claude` | Path to the Claude data directory |
+| `CLAUDE_ROOT` | `~/.claude` | Claude data directory |
+| `CODEX_HOME` | `~/.codex` | Codex rollout root |
+| `CHAT_ON_STEROIDS_HOME` | auto-detected | Chat On Steroids desktop store (legacy home variable still read) |
 | `HOST` | `0.0.0.0` | Bind address |
 | `PORT` | `3456` | Listen port |
 
-The standalone server makes no outbound calls of its own. For maximum isolation, add `--network none`.
+The image runs as the non-root `node` user with `no-new-privileges`, drops all
+capabilities and has a healthcheck at `/api/version`. The standalone server
+makes no outbound calls of its own. For maximum isolation, add `--network none`
+or use `network_mode: none`. See [docs/DOCKER.md](docs/DOCKER.md) for the full
+container and Kiri guide.
 
 ## Harness configuration
 
 Open **Settings → Harnesses**. The page lists every registered source, its availability and project count:
 
 - **Claude Code** — always on; its root is configured in General settings.
-- **Freebuff / CoS** and **Codex CLI** — enable/disable and optional root override.
+- **Codex CLI**, **JSONL exports** and **Chat On Steroids** — enable/disable and optional root override.
 - **JSONL exports** — the base row is a container; each profile or root override appears beneath it with its own count and control.
-- **Detection-only rows** — display a probed root and “no reader yet”; they cannot be enabled because no reader exists.
+- **Detection-only rows** — Cursor, Cline, Roo Code, Goose, Copilot CLI, Qwen Code, Kimi Code, OpenHands, Antigravity, Windsurf, Gemini CLI, Continue, OpenCode and DeepSeek Harness display a probed root and “no reader yet”; they cannot be enabled because no reader exists.
+- **Ordering** — deep, general-purpose readers lead; Chat On Steroids stays registered and supported but sits last among the readable sources.
 
 A JSON / JSONL profile is data, not code:
 
@@ -174,7 +215,7 @@ See [the profile contract](docs/HARNESS-MATRIX.md#generic-jsonjsonl-profile-cont
 - Notifications: `~/.claude/agents-devtools-notifications.json`
 - Existing legacy config and notification files from before the rebrand are read once and migrated automatically.
 - Claude sessions: `~/.claude/projects/`
-- Freebuff / CoS and Codex stores are opened read-only.
+- Chat On Steroids and Codex stores are opened read-only.
 
 No session data is uploaded. The only automatic network request is the GitHub Releases update check in the Electron build; SSH is user-initiated.
 
@@ -200,6 +241,7 @@ React renderer: dashboard, transcript, context, tools, Task cards
 
 ## Documentation
 
+- [Docker and Kiri guide](docs/DOCKER.md)
 - [Harness adapters and limitations](HARNESS-ADAPTERS.md)
 - [Harness matrix](docs/HARNESS-MATRIX.md)
 - [Website](https://alot1z.github.io/agents-devtools/)

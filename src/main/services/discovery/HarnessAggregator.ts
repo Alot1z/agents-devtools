@@ -3,7 +3,7 @@
  * app's existing Project/Session/ParsedMessage domain model.
  *
  * The scanner stays responsible for Claude's JSONL tree. This service adds the
- * harnesses whose sessions are not files: Freebuff/CoS (SQLite), Codex
+ * harnesses whose sessions are not files: Chat On Steroids (SQLite), Codex
  * (date-sharded rollouts) and user-configured JSONL export folders.
  *
  * Routing rule: a project id belongs to at most one store. The aggregator keeps
@@ -532,7 +532,7 @@ export class HarnessAggregator {
     for (const adapter of harnessRegistry.list()) {
       const id = adapter.identity.id;
       const isStore = typeof adapter.createStores === 'function';
-      // The store applies CODEX_HOME / FREEBUFF_HOME; report the directory it
+      // The store applies CODEX_HOME / CHAT_ON_STEROIDS_HOME; report the directory it
       // actually reads, not only the adapter's conventional default.
       const storeRoot = id === 'jsonl' ? undefined : storeRootByHarness.get(id);
       const root = config.roots?.[id] ?? storeRoot ?? adapter.discoverRoot();

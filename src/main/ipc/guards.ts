@@ -10,7 +10,7 @@ import { isValidProjectId } from '@main/utils/pathDecoder';
 
 const SESSION_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/;
 /**
- * Store-backed harness project ids (Freebuff DB directory names, Codex hashes,
+ * Store-backed harness project ids (Chat On Steroids DB directory names, Codex hashes,
  * JSONL profile ids). Single safe segment, no separators, so a project id can
  * never walk outside its harness root.
  */

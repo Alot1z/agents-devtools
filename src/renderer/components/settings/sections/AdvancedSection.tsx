@@ -186,8 +186,8 @@ export const AdvancedSection = ({
             Version {version || '...'}
           </p>
           <p className="mt-2 text-xs leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
-            Inspect coding-agent sessions locally across Claude Code, Freebuff / CoS, Codex CLI
-            and JSON/JSONL exports — with context, tool calls and subagent trees in one view.
+            Inspect coding-agent sessions locally across Claude Code, Codex CLI, JSON/JSONL
+            exports and Chat On Steroids — with context, tool calls and subagent trees in one view.
           </p>
         </div>
       </div>

@@ -66,7 +66,7 @@ describe('HarnessRegistry', () => {
     expect(registry.has('codex')).toBe(true);
     expect(registry.has('jsonl')).toBe(true);
     const ids = registry.listIdentities().map((identity) => identity.id);
-    expect(ids).toEqual(['claude', 'freebuff', 'codex', 'jsonl']);
+    expect(ids).toEqual(['claude', 'codex', 'jsonl', 'freebuff']);
   });
 
   it('falls back to claude for unknown ids (zero behavior change)', () => {

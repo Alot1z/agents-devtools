@@ -2,7 +2,7 @@
  * Harness barrel - data-source adapters for agent harnesses.
  *
  * Scope: root discovery + projects/todos layout + session-file discovery +
- * path encoding/decoding + identity, plus store-backed adapters (Freebuff,
+ * path encoding/decoding + identity, plus store-backed adapters (Chat On Steroids,
  * Codex, JSONL exports) that read native session databases/trees.
  *
  * Design notes: see [DESIGN.md](DESIGN.md).

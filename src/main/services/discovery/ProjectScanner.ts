@@ -81,7 +81,7 @@ export class ProjectScanner {
 
   // Delegated services
   private readonly fsProvider: FileSystemProvider;
-  /** Store-backed harnesses (Freebuff/CoS, Codex, JSONL exports); null for SSH */
+  /** Store-backed harnesses (Chat On Steroids, Codex, JSONL exports); null for SSH */
   private readonly harnessAggregator: HarnessAggregator | null;
   private readonly sessionContentFilter: typeof SessionContentFilter;
   private readonly worktreeGrouper: WorktreeGrouper;

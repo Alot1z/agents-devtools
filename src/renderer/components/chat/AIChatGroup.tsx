@@ -144,7 +144,7 @@ const AIChatGroupInner = ({
     return (td?.sessionDetail ?? s.sessionDetail)?.session?.projectPath;
   });
   // The transcript header names its source. Claude is the default and stays
-  // unlabelled; store-backed sessions (Freebuff, Codex, JSONL) must not present
+  // unlabelled; store-backed sessions (Chat On Steroids, Codex, JSONL) must not present
   // themselves as Claude.
   const sessionHarnessName = useStore((s) => {
     const td = tabId ? s.tabSessionData[tabId] : null;

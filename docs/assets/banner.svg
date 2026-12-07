@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 560" role="img" aria-labelledby="title desc">
   <title id="title">agents-devtools</title>
-  <desc id="desc">The local flight recorder for coding agents.</desc>
+  <desc id="desc">The local flight recorder for all .agents.</desc>
   <defs>
     <radialGradient id="glow" cx="28%" cy="42%" r="60%">
       <stop offset="0" stop-color="#c8ff5e" stop-opacity="0.12"/>
@@ -30,25 +30,25 @@
     <circle cx="138" cy="66" r="9" fill="#c8ff5e"/>
   </g>
   <text x="410" y="238" fill="#f7f1e6" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="88" font-weight="700" letter-spacing="-4">agents-devtools</text>
-  <text x="414" y="304" fill="#a8a8b3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="31">The local flight recorder for coding agents.</text>
+  <text x="414" y="304" fill="#a8a8b3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="31">The local flight recorder for all .agents.</text>
   <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="21">
     <g transform="translate(414 380)">
       <rect width="164" height="44" rx="22" fill="#17171b" stroke="#2d2d34"/>
       <text x="82" y="29" fill="#e8e2d7" text-anchor="middle">Claude Code</text>
     </g>
     <g transform="translate(594 380)">
-      <rect width="154" height="44" rx="22" fill="#17171b" stroke="#2d2d34"/>
-      <text x="77" y="29" fill="#e8e2d7" text-anchor="middle">Freebuff</text>
-    </g>
-    <g transform="translate(764 380)">
       <rect width="118" height="44" rx="22" fill="#17171b" stroke="#2d2d34"/>
       <text x="59" y="29" fill="#e8e2d7" text-anchor="middle">Codex</text>
     </g>
-    <g transform="translate(898 380)">
+    <g transform="translate(728 380)">
       <rect width="176" height="44" rx="22" fill="#17171b" stroke="#2d2d34"/>
       <text x="88" y="29" fill="#e8e2d7" text-anchor="middle">JSON / JSONL</text>
     </g>
-    <g transform="translate(1090 380)">
+    <g transform="translate(920 380)">
+      <rect width="210" height="44" rx="22" fill="#17171b" stroke="#2d2d34"/>
+      <text x="105" y="29" fill="#e8e2d7" text-anchor="middle" font-size="18">Chat On Steroids</text>
+    </g>
+    <g transform="translate(1146 380)">
       <rect width="206" height="44" rx="22" fill="#17171b" stroke="#2d2d34"/>
       <text x="103" y="29" fill="#c8ff5e" text-anchor="middle">+ detection probes</text>
     </g>

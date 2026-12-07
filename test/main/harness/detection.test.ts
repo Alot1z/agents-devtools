@@ -73,6 +73,30 @@ describe('detection-only harness probes', () => {
     expect(result?.detail).toBe('no known root found; no reader yet');
   });
 
+  it('detects the expanded editor and agent roots', () => {
+    const home = makeHome();
+    const roots: [string, string[]][] = [
+      ['cursor', ['.cursor']],
+      ['cline', ['.cline']],
+      ['roo', ['.roo']],
+      ['goose', ['.local', 'share', 'goose', 'sessions']],
+      ['copilot', ['.copilot', 'session-state']],
+      ['qwen', ['.qwen', 'projects']],
+      ['kimi', ['.kimi-code', 'sessions']],
+      ['openhands', ['.openhands']],
+      ['antigravity', ['.antigravity']],
+      ['windsurf', ['.codeium', 'windsurf']],
+    ];
+    for (const [, segments] of roots) {
+      fs.mkdirSync(path.join(home, ...segments), { recursive: true });
+    }
+
+    const results = probeOtherHarnesses({ home, env: {} });
+    for (const [id] of roots) {
+      expect(results.find((result) => result.id === id)?.detected, id).toBe(true);
+    }
+  });
+
   it('honours harness root overrides without reading session contents', () => {
     const home = makeHome();
     const geminiHome = path.join(home, 'custom-gemini');

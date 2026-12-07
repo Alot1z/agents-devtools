@@ -16,7 +16,7 @@ In standalone mode (Docker or `node dist-standalone/index.cjs`), the auto-update
 
 ## Data Handling
 
-- Session data is read **locally** from the configured harness roots: Claude Code (`~/.claude/`), Freebuff / CoS, Codex CLI and user-configured JSON / JSONL folders. It never leaves your machine.
+- Session data is read **locally** from the configured harness roots: Claude Code (`~/.claude/`), Codex CLI, Chat On Steroids and user-configured JSON / JSONL folders. It never leaves your machine.
 - The app does not write to harness session files. Volume mounts in Docker use `:ro` (read-only) by default.
 - Configuration is stored at `~/.claude/agents-devtools-config.json` on the local filesystem. Legacy pre-fork config and notification history are migrated on first read.
 - No data is sent to Anthropic, OpenAI, GitHub (other than the auto-updater in Electron mode), or any other third party.
@@ -27,7 +27,7 @@ For maximum trust, run the Docker container with `--network none`:
 
 ```bash
 docker build -t agents-devtools .
-docker run --network none -p 3456:3456 -v ~/.claude:/data/.claude:ro agents-devtools
+docker run --network none -p 3456:3456 -v ~/.claude:/data/.claude:ro -v ~/.codex:/data/.codex:ro agents-devtools
 ```
 
 Or with Docker Compose, uncomment `network_mode: "none"` in `docker-compose.yml`.

@@ -15,7 +15,7 @@
  *
  * This pass introduces the seam only: the registry ships exactly one
  * adapter (Claude) and every consumer therefore observes today's exact
- * behavior. Non-Claude adapters (Codex CLI, Freebuff, DeepSeek Harness)
+ * behavior. Non-Claude adapters (Codex CLI, Chat On Steroids, DeepSeek Harness)
  * register themselves without touching Claude code — see
  * HARNESS-ADAPTERS.md at the repository root.
  *

@@ -14,7 +14,7 @@ The registry owns four adapters:
 | Adapter | What it reads |
 |---|---|
 | `claude` | Existing Claude JSONL tree, through `pathDecoder.ts` unchanged |
-| `freebuff` | Freebuff / CoS `desktop-v2.db` stores, read-only SQLite |
+| `freebuff` | Chat On Steroids `desktop-v2.db` stores, read-only SQLite (internal id retained) |
 | `codex` | Codex CLI date-sharded `rollout-*.jsonl` files |
 | `jsonl` | User-configured Claude-shaped or field-mapped JSON/JSONL exports |
 
@@ -49,9 +49,11 @@ existence only and never list session contents.
 
 ## Known gaps
 
-- Freebuff subagent trees have no verified sample and are not rendered.
-- Detection-only harness formats (Gemini, Continue, OpenCode, DeepSeek) are
-  unverified; they appear in Settings but are not session sources.
+- Chat On Steroids subagent trees have no verified sample and are not rendered.
+- Detection-only harness formats (Gemini, Continue, OpenCode, DeepSeek, Cursor,
+  Cline, Roo Code, Goose, Copilot CLI, Qwen Code, Kimi Code, OpenHands,
+  Antigravity and Windsurf) are unverified; they appear in Settings but are not
+  session sources.
 - Harness change detection is a 4-second token poll where the store cannot
   emit a portable change stream.
 - Remote/SSH contexts still read only the remote `~/.claude` tree.

@@ -7,16 +7,26 @@ probed for existence on 2026-12-07.
 
 | Harness | Status | Root | Session unit | Messages | Verified |
 |---|---|---|---|---|---|
-| Claude Code | Supported, unchanged | `~/.claude` (`CLAUDE_ROOT` via standalone, `general.claudeRootPath`) | `projects/<encoded>/<uuid>.jsonl` | Claude JSONL | Yes — existing 735-test suite + real session opened |
-| Freebuff / CoS | Supported (store) | `~/.config/freebuff-desktop` (`FREEBUFF_HOME`, Settings override) | `projects/<slug>-<uuid>/desktop-v2.db` → `threads` row | `messages.parts_json` | Yes — 35 DBs, 9 projects with sessions, 253-message thread opened |
+| Claude Code | Supported, unchanged | `~/.claude` (`CLAUDE_ROOT` via standalone, `general.claudeRootPath`) | `projects/<encoded>/<uuid>.jsonl` | Claude JSONL | Yes — existing suite + real session opened |
 | Codex CLI | Supported (store) | `~/.codex` (`CODEX_HOME`, Settings override) | `sessions/YYYY/MM/DD/rollout-*.jsonl` | `response_item` entries | Yes — 1 real rollout, project + session listed and opened |
 | Generic JSON/JSONL | Supported (profiles + field map) | user-configured folder | one `.jsonl`/`.json` file, or grouped by `sessionId` | Claude-shaped by default; otherwise mapped by profile | Fixtures only — Claude-shaped default plus two synthetic mapped formats; no real third-party export available |
+| Chat On Steroids | Supported (store) | auto-detected desktop store (`CHAT_ON_STEROIDS_HOME`, Settings override; legacy home variable still read) | `projects/<slug>-<uuid>/desktop-v2.db` → `threads` row | `messages.parts_json` | Yes — 35 DBs, 9 projects with sessions, 253-message thread opened |
 | Gemini CLI | Detection only (probe) | `~/.gemini` exists (Antigravity dirs) | unknown | unknown | Root probe found; no reader; format unverified |
 | Continue | Detection only (probe) | `~/.continue` exists; `sessions/` absent | unknown | unknown | Probe reports not detected (`sessions/` missing); no reader; format unverified |
 | OpenCode | Detection only (probe) | `~/.local/share/opencode` exists (logs/repos only); Windows local-app-data candidates too | unknown | unknown | Root probe found; no reader; format unverified |
 | DeepSeek Harness | Detection only (probe) | no known root found | unknown | unknown | No real data; no reader; format unverified |
+| Cursor | Detection only (probe) | `~/.cursor`, editor global storage and platform app data | unknown | unknown | Root probe only; no reader; format unverified |
+| Cline | Detection only (probe) | `~/.cline` and VS Code global storage | unknown | unknown | Root probe only; no reader; format unverified |
+| Roo Code | Detection only (probe) | `~/.roo` and VS Code global storage | unknown | unknown | Root probe only; no reader; format unverified |
+| Goose | Detection only (probe) | `~/.local/share/goose`, `GOOSE_HOME`, Windows app data | unknown | unknown | Root + `sessions/` probe; no reader; format unverified |
+| Copilot CLI | Detection only (probe) | `~/.copilot`, `COPILOT_HOME` | unknown | unknown | Root + `session-state/` probe; no reader; format unverified |
+| Qwen Code | Detection only (probe) | `~/.qwen`, `QWEN_HOME`, XDG data | unknown | unknown | Root + `projects/` probe; no reader; format unverified |
+| Kimi Code | Detection only (probe) | `~/.kimi-code`, `KIMI_CODE_HOME`, XDG data | unknown | unknown | Root + `sessions/` probe; no reader; format unverified |
+| OpenHands | Detection only (probe) | `~/.openhands`, `OPENHANDS_HOME`, XDG data | unknown | unknown | Root probe only; no reader; format unverified |
+| Antigravity | Detection only (probe) | `~/.gemini/antigravity*`, `ANTIGRAVITY_HOME` | unknown | unknown | Root probe only; no reader; format unverified |
+| Windsurf | Detection only (probe) | `~/.codeium/windsurf`, platform app data, `WINDSURF_HOME` | unknown | unknown | Root probe only; no reader; format unverified |
 
-## Freebuff / CoS schema (verified read-only)
+## Chat On Steroids schema (verified read-only)
 
 ```
 <root>/projects/<project-dir>/desktop-v2.db   (+ -wal)
@@ -39,8 +49,9 @@ messages(seq INTEGER, thread_id TEXT, request_id TEXT, input_id TEXT,
   the store subtracts them so `input_tokens` means the same as in Claude JSONL.
 - `turn_state` values that mean “not running”: `idle`, `done`, `complete`,
   `completed`, `failed`, `cancelled`.
-- Column sets differ between app versions; `FreebuffStore` reads
-  `PRAGMA table_info(threads)` and selects missing columns as `NULL`.
+- Column sets differ between app versions; the store (internal id and file
+  name retained for compatibility) reads `PRAGMA table_info(threads)` and
+  selects missing columns as `NULL`.
 
 Mapping choices: `reasoning` → thinking block; `tool` → `tool_use` + a
 synthesised `tool_result` (empty output allowed; explicit `running` stays
@@ -50,16 +61,17 @@ attachments → a text note with file names (bytes are not read).
 
 ## Detection-only probes
 
-`src/main/harness/detection.ts` checks root existence for Gemini CLI, Continue,
-OpenCode and DeepSeek Harness without reading session contents. The aggregator
-reports them in Settings as `kind: "detected"` rows (no enable/root controls,
-zero projects), and only when no real adapter owns the id. Candidate roots and
-the exact detection rules are listed in [HARNESS-ADAPTERS.md](../HARNESS-ADAPTERS.md#detection-only-harnesses).
+`src/main/harness/detection.ts` checks root existence for every harness below
+without reading session contents. The aggregator reports them in Settings as
+`kind: "detected"` rows (no enable/root controls, zero projects), and only when
+no real adapter owns the id. Candidate roots and the exact detection rules are
+listed in [HARNESS-ADAPTERS.md](../HARNESS-ADAPTERS.md#detection-only-harnesses).
 
 These are **not supported session sources**: their formats are unverified, so
 none of them appears as a project or session. The observed local state on
 2026-12-07 is in the table above; a probe finding a directory says nothing
-about whether a reader could parse it.
+about whether a reader could parse it. Detection is deliberately shallow: the
+row proves an install location exists, not that any conversation can be read.
 
 ## Codex rollout schema (verified on one real file)
 
@@ -135,12 +147,12 @@ semantics. Those need the `HarnessSessionStore` + adapter path.
 
 ## Limitations
 
-- Freebuff/Codex stores are read-only; the app never writes a harness DB.
-- Freebuff subagent trees are not rendered (no verified sample); `hasSubagents`
+- Chat On Steroids and Codex stores are read-only; the app never writes a harness DB.
+- Chat On Steroids subagent trees are not rendered (no verified sample); `hasSubagents`
   only reflects `threads.coordinator = 1`.
 - Attachment contents are not fetched, only names.
 - `node:sqlite` is experimental in Node 22. If the runtime probe fails, the
-  Freebuff store reports itself unavailable and the rest of the app keeps
+  Chat On Steroids store reports itself unavailable and the rest of the app keeps
   working. No native rebuild or extra dependency is used.
 - The generic profile adapter is fixture-verified only (Claude-shaped default,
   mapped JSONL across files, and mapped single-JSON files); no real third-party

@@ -363,7 +363,7 @@ export interface HttpServerAPI {
  * A session source the app can read, as shown in Settings -> Harnesses.
  */
 export interface HarnessDescriptor {
-  /** Adapter id (`claude`, `freebuff`, `codex`) or store id (`jsonl:<profile>`) */
+  /** Adapter id (`claude`, `codex`, `freebuff`) or store id (`jsonl:<profile>`) */
   id: string;
   /** Display name */
   name: string;

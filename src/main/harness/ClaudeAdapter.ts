@@ -68,7 +68,7 @@ const claudeEncoding: Encoding = {
  *
  * Routing callers through this instance instead of re-reading pathDecoder
  * globals keeps a self-contained, well-known seam so future adapters
- * (Codex, Freebuff, DeepSeek Harness) can register alongside it — see
+ * (Codex, Chat On Steroids, DeepSeek Harness) can register alongside it — see
  * registry.ts for lookup semantics.
  */
 export class ClaudeAdapter implements HarnessAdapter {

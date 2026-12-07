@@ -1,5 +1,5 @@
 /**
- * Freebuff / Chat On Steroids (`desktop-v2.db`) message normalisation.
+ * Chat On Steroids (`desktop-v2.db`) message normalisation.
  *
  * Verified against real stores on 2026-12-06. A message row is
  * `{ seq, thread_id, role: 'user' | 'assistant', parts_json, metrics_json, ts }`
@@ -9,7 +9,7 @@
  *   { kind: 'reasoning', text }
  *   { kind: 'tool', id, toolName, input, status: 'success'|'failure'|'running'|undefined, output }
  *   { kind: 'changes', files: [{ path, status, adds, dels, patch }] }
- *   { kind: 'notice', notice, text }        (turn-resumed, freebuff-session-ended)
+ *   { kind: 'notice', notice, text }        (turn-resumed, session-ended)
  *   { kind: 'ad', ad }                       (sponsored slot — dropped)
  *
  * The converter produces the same shape Claude sessions produce: an assistant
@@ -101,7 +101,7 @@ export function firstTextFromParts(raw: string | null | undefined): string | und
 /**
  * Maps harness-reported usage onto the app's token metadata.
  *
- * Freebuff reports `inputTokens` as total input including cached tokens, while
+ * The desktop store reports `inputTokens` as total input including cached tokens, while
  * `UsageMetadata.input_tokens` excludes cache reads. Subtracting keeps the
  * existing cost/context math consistent instead of double-counting cache.
  */
@@ -227,7 +227,7 @@ function convertParts(partsJson: string): ConvertedRow {
         const normalized = normalizeToolCall(rawName, record.input);
         blocks.push({ type: 'tool_use', id, name: normalized.name, input: normalized.input });
 
-        // Freebuff does not always record a status, so only an explicit
+        // The store does not always record a status, so only an explicit
         // `running` call stays without a result. Everything else gets one,
         // even when the output is empty, so finished calls never render as
         // still-pending.
@@ -285,7 +285,10 @@ function convertParts(partsJson: string): ConvertedRow {
 
       case 'notice': {
         if (typeof record.text === 'string' && record.text.length > 0) {
-          notices.push(record.text);
+          // Rewrite the legacy protocol string so the transcript never shows
+          // the retired brand name. No other notice value is altered.
+          const text = record.text === 'freebuff-session-ended' ? 'session-ended' : record.text;
+          notices.push(text);
         }
         break;
       }

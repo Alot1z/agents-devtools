@@ -5,7 +5,7 @@
   "engines": {
     "node": ">=22.13.0"
   },
-  "description": "Local-first desktop and browser UI for inspecting coding-agent sessions across Claude Code, Freebuff/CoS, Codex CLI and JSON/JSONL exports",
+  "description": "Local-first desktop and browser UI for inspecting coding-agent sessions across Claude Code, Codex CLI, JSON/JSONL exports and Chat On Steroids",
   "license": "MIT",
   "author": {
     "name": "agents-devtools contributors",

@@ -1,5 +1,5 @@
 /**
- * Freebuff / Chat On Steroids session store.
+ * Chat On Steroids session store (internal file/id name retained).
  *
  * Layout verified on 2026-12-06 against 35 live project databases:
  *
@@ -73,7 +73,7 @@ const TERMINAL_TURN_STATES = new Set(['idle', 'done', 'complete', 'completed', '
 
 export class FreebuffStore implements HarnessSessionStore {
   readonly harnessId = 'freebuff';
-  readonly displayName = 'Freebuff / CoS';
+  readonly displayName = 'Chat On Steroids';
   readonly root: string;
 
   private readonly projectsDir: string;
@@ -81,9 +81,12 @@ export class FreebuffStore implements HarnessSessionStore {
   private projectCache: { at: number; projects: HarnessStoreProject[] } | null = null;
 
   constructor(options: { rootPath?: string | null } = {}) {
+    // `freebuff` remains the internal id and the default folder name so an
+    // existing desktop store keeps working. The branded variable wins; the
+    // legacy variable remains a fallback.
     this.root = resolveRoot({
       override: options.rootPath,
-      envVar: 'FREEBUFF_HOME',
+      envVar: process.env.CHAT_ON_STEROIDS_HOME ? 'CHAT_ON_STEROIDS_HOME' : 'FREEBUFF_HOME',
       defaultPath: path.join(getHomeDir(), '.config', 'freebuff-desktop'),
     });
     this.projectsDir = path.join(this.root, 'projects');

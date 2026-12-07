@@ -1,8 +1,8 @@
 /**
  * HarnessesSection - session sources the app reads.
  *
- * Shows every registered harness (Claude, Freebuff/CoS, Codex, JSONL export
- * profiles), detection-only roots for harnesses without a reader yet, whether
+ * Shows every registered harness (Claude, Codex, JSONL export profiles,
+ * Chat On Steroids), detection-only roots for harnesses without a reader yet, whether
  * each root is currently readable, an enable toggle and a root override. JSONL
  * export profiles can be added here without code changes.
  */

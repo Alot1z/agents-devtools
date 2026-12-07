@@ -12,9 +12,11 @@ This fork begins from the upstream 0.4.16 codebase. Entries below 0.5.0 describe
 
 ### Added
 - Multi-harness adapter registry with a shared discovery, storage and tool-normalization contract.
-- Read-only Freebuff / CoS SQLite sessions, Codex CLI rollout sessions, and configurable JSON / JSONL profiles.
+- Read-only Chat On Steroids SQLite sessions, Codex CLI rollout sessions, and configurable JSON / JSONL profiles.
 - Settings → Harnesses rows for enable state, root overrides, project counts and detection-only probes.
 - Single-agent `spawn_agents` calls render as Task cards while preserving `__originalTool` and `__originalInput`.
+- Detection-only probes for Cursor, Cline, Roo Code, Goose, Copilot CLI, Qwen Code, Kimi Code, OpenHands, Antigravity and Windsurf, alongside Gemini CLI, Continue, OpenCode and DeepSeek Harness. Each row is clearly labelled and reads no sessions.
+- Kiri-first Docker documentation, a Node 22 image, read-only mounts for every reader and probe root, a healthcheck, non-root runtime and dropped capabilities.
 - Repo-local harness adapter and matrix documentation.
 - GitHub Pages landing site and deployment workflow.
 - Rebranded `agents-devtools` identity, icons, desktop package metadata and release paths.
@@ -29,7 +31,8 @@ This fork begins from the upstream 0.4.16 codebase. Entries below 0.5.0 describe
 
 ### Changed
 - Renamed the app, package, config, notifications, theme cache and Docker identity to `agents-devtools`; legacy settings migrate automatically.
-- Source development and tests require Node.js 22.13+ because the Freebuff store uses Node's built-in SQLite driver.
+- Renamed the visible Chat On Steroids source and moved it last among readable harnesses; the internal `freebuff` adapter id and existing desktop-store location remain compatible.
+- Source development and tests require Node.js 22.13+ because the Chat On Steroids store uses Node's built-in SQLite driver.
 - `readMentionedFile` preload API signature now requires `projectRoot`.
 - Notification update event contract standardized to `{ total, unreadCount }`.
 - Session pagination uses cached displayable-content detection for performance.

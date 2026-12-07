@@ -11,7 +11,7 @@ assignees: ''
 A clear and concise description of what the problem is. Ex. I'm always frustrated when [...]
 
 **Which harness or workflow is this for?**
-Claude Code, Freebuff / CoS, Codex, JSON / JSONL, or the shared UI.
+Claude Code, Codex, JSON / JSONL, Chat On Steroids, or the shared UI.
 
 **Describe the solution you'd like**
 A clear and concise description of what you want to happen.

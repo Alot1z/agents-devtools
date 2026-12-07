@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>agents-devtools — the local flight recorder for coding agents</title>
-  <meta name="description" content="A local-first, read-only session debugger for Claude Code, Freebuff / CoS, Codex CLI and JSON/JSONL exports. Inspect every turn, tool call, context window and subagent tree in one fast interface." />
+  <title>agents-devtools — all .agents, one local flight recorder</title>
+  <meta name="description" content="all .agents in one local-first, read-only session debugger. Claude Code, Codex CLI, JSON/JSONL exports and Chat On Steroids — every turn, tool call, context window and subagent tree in one fast interface." />
   <meta name="theme-color" content="#0b0b0d" />
   <link rel="canonical" href="https://alot1z.github.io/agents-devtools/" />
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="agents-devtools — every agent. every turn. in plain sight." />
-  <meta property="og:description" content="The local-first flight recorder for coding agents. Claude Code, Freebuff / CoS, Codex CLI and JSONL in one inspectable window." />
+  <meta property="og:title" content="agents-devtools — all .agents. every turn. in plain sight." />
+  <meta property="og:description" content="The local flight recorder for all .agents. Claude Code, Codex CLI, JSONL and Chat On Steroids in one inspectable window." />
   <meta property="og:url" content="https://alot1z.github.io/agents-devtools/" />
   <meta property="og:image" content="https://alot1z.github.io/agents-devtools/assets/banner.png" />
   <meta property="og:image:width" content="1600" />
   <meta property="og:image:height" content="560" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="agents-devtools" />
-  <meta name="twitter:description" content="The local-first flight recorder for coding agents." />
+  <meta name="twitter:title" content="agents-devtools — all .agents" />
+  <meta name="twitter:description" content="The local-first flight recorder for all .agents." />
   <meta name="twitter:image" content="https://alot1z.github.io/agents-devtools/assets/banner.png" />
   <style>
     :root {
@@ -413,7 +413,7 @@
     .matrix-name { font-family: var(--mono); font-size: 11.5px; color: var(--ink-dim); display: flex; align-items: center; gap: 9px; }
     .matrix-name i { width: 6px; height: 6px; border-radius: 2px; flex: 0 0 auto; transform: rotate(45deg); }
     .matrix-name .c-claude { background: var(--amber); }
-    .matrix-name .c-freebuff { background: var(--lime); }
+    .matrix-name .c-steroids { background: var(--lime); }
     .matrix-name .c-codex { background: var(--violet); }
     .matrix-name .c-json { background: var(--blue); }
     .matrix-name .c-probe { background: #5a5a65; }
@@ -620,7 +620,7 @@
           <span class="line"><em>In plain sight.</em></span>
         </h1>
         <p class="hero-sub">
-          <strong>agents-devtools</strong> is the local flight recorder for coding agents. Open Claude Code, Freebuff / CoS, Codex CLI and raw JSONL sessions in one fast, inspectable window — your session data never leaves the machine.
+          <strong>agents-devtools</strong> is the local flight recorder for <strong>all .agents</strong>. Open Claude Code, Codex CLI, raw JSONL and Chat On Steroids sessions in one fast, inspectable window — your session data never leaves the machine.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#install">
@@ -651,7 +651,7 @@
               <div class="side-item active"><span class="glyph">A</span>agents-devtools<span class="count">12</span></div>
               <div class="side-session active">Refactor harness registry</div>
               <div class="side-session">Settings row polish</div>
-              <div class="side-item"><span class="glyph">F</span>freebuff-core<span class="count">8</span></div>
+              <div class="side-item"><span class="glyph">C</span>chat-on-steroids<span class="count">8</span></div>
               <div class="side-item"><span class="glyph">C</span>codex-lab<span class="count">4</span></div>
               <div class="side-item"><span class="glyph">J</span>jsonl-imports<span class="count">2</span></div>
               <div class="side-rule"></div>
@@ -663,7 +663,7 @@
             <div class="win-main">
               <div class="win-head">
                 <span class="win-heading">Refactor harness registry</span>
-                <span class="badge lime">Freebuff</span>
+                <span class="badge lime">Chat On Steroids</span>
                 <span class="badge">12 turns</span>
                 <span class="spacer"></span>
                 <span class="badge violet">$0.42</span>
@@ -712,7 +712,7 @@
         <span class="strip-label">READS LOCAL STORES FROM</span>
         <div class="strip-list">
           <span class="harness-word"><i></i>Claude Code</span>
-          <span class="harness-word"><i></i>Freebuff / CoS</span>
+          <span class="harness-word"><i></i>Chat On Steroids</span>
           <span class="harness-word"><i></i>Codex CLI</span>
           <span class="harness-word"><i></i>JSON / JSONL</span>
           <span class="harness-word"><i></i>Detection probes</span>
@@ -783,7 +783,7 @@
         <div class="matrix-copy reveal">
           <div class="eyebrow"><span class="dot"></span>Harness matrix</div>
           <h2>One window.<br /><em>Four readers.</em><br />No pretending.</h2>
-          <p>Claude Code, Freebuff / CoS, Codex CLI and configurable JSON / JSONL exports are first-class session sources. Probed harnesses without a verified reader stay clearly labelled as detection-only.</p>
+          <p>Claude Code, Codex CLI, configurable JSON / JSONL exports and Chat On Steroids are first-class session sources. Probed harnesses without a verified reader stay clearly labelled as detection-only — no invented coverage, no pretending.</p>
           <div class="legend">
             <span><i class="l-full"></i>Verified reader</span>
             <span><i class="l-probe"></i>Detection only</span>
@@ -797,13 +797,23 @@
           <div class="matrix">
             <div class="matrix-row head"><span>Harness</span><span>Session source</span><span>Status</span></div>
             <div class="matrix-row"><span class="matrix-name"><i class="c-claude"></i>Claude Code</span><span class="matrix-source">~/.claude/projects/**/*.jsonl</span><span class="status full">Supported</span></div>
-            <div class="matrix-row"><span class="matrix-name"><i class="c-freebuff"></i>Freebuff / CoS</span><span class="matrix-source">projects/*/desktop-v2.db</span><span class="status full">Supported</span></div>
             <div class="matrix-row"><span class="matrix-name"><i class="c-codex"></i>Codex CLI</span><span class="matrix-source">sessions/**/rollout-*.jsonl</span><span class="status full">Supported</span></div>
             <div class="matrix-row"><span class="matrix-name"><i class="c-json"></i>JSON / JSONL</span><span class="matrix-source">Profiles + field map</span><span class="status full">Configurable</span></div>
+            <div class="matrix-row"><span class="matrix-name"><i class="c-steroids"></i>Chat On Steroids</span><span class="matrix-source">desktop store / projects</span><span class="status full">Supported</span></div>
             <div class="matrix-row"><span class="matrix-name"><i class="c-probe"></i>Gemini CLI</span><span class="matrix-source">~/.gemini</span><span class="status probe">Probe only</span></div>
             <div class="matrix-row"><span class="matrix-name"><i class="c-probe"></i>Continue</span><span class="matrix-source">~/.continue</span><span class="status probe">Probe only</span></div>
             <div class="matrix-row"><span class="matrix-name"><i class="c-probe"></i>OpenCode</span><span class="matrix-source">Local app data</span><span class="status probe">Probe only</span></div>
             <div class="matrix-row"><span class="matrix-name"><i class="c-probe"></i>DeepSeek Harness</span><span class="matrix-source">No known root</span><span class="status probe">Probe only</span></div>
+            <div class="matrix-row"><span class="matrix-name"><i class="c-probe"></i>Cursor</span><span class="matrix-source">Editor global storage</span><span class="status probe">Probe only</span></div>
+            <div class="matrix-row"><span class="matrix-name"><i class="c-probe"></i>Cline</span><span class="matrix-source">~/.cline / global storage</span><span class="status probe">Probe only</span></div>
+            <div class="matrix-row"><span class="matrix-name"><i class="c-probe"></i>Roo Code</span><span class="matrix-source">~/.roo / global storage</span><span class="status probe">Probe only</span></div>
+            <div class="matrix-row"><span class="matrix-name"><i class="c-probe"></i>Goose</span><span class="matrix-source">~/.local/share/goose</span><span class="status probe">Probe only</span></div>
+            <div class="matrix-row"><span class="matrix-name"><i class="c-probe"></i>Copilot CLI</span><span class="matrix-source">~/.copilot</span><span class="status probe">Probe only</span></div>
+            <div class="matrix-row"><span class="matrix-name"><i class="c-probe"></i>Qwen Code</span><span class="matrix-source">~/.qwen</span><span class="status probe">Probe only</span></div>
+            <div class="matrix-row"><span class="matrix-name"><i class="c-probe"></i>Kimi Code</span><span class="matrix-source">~/.kimi-code</span><span class="status probe">Probe only</span></div>
+            <div class="matrix-row"><span class="matrix-name"><i class="c-probe"></i>OpenHands</span><span class="matrix-source">~/.openhands</span><span class="status probe">Probe only</span></div>
+            <div class="matrix-row"><span class="matrix-name"><i class="c-probe"></i>Antigravity</span><span class="matrix-source">~/.gemini/antigravity</span><span class="status probe">Probe only</span></div>
+            <div class="matrix-row"><span class="matrix-name"><i class="c-probe"></i>Windsurf</span><span class="matrix-source">~/.codeium/windsurf</span><span class="status probe">Probe only</span></div>
           </div>
           <p class="matrix-note">“Probe only” means the root is checked for existence; no session is read or shown. <a href="https://github.com/Alot1z/agents-devtools/blob/main/HARNESS-ADAPTERS.md">Read the adapter contract</a>.</p>
         </div>
@@ -825,7 +835,7 @@
           <p>The upstream MIT license and copyright are preserved in the repository. The Claude adapter stays faithful. The new identity, adapters, settings model and docs are this fork’s own work.</p>
           <div class="fork-points">
             <div class="fork-point"><span class="num">01</span><div><b>Keep the depth</b><span>Tool inspectors, context accounting, memory, SSH, exports — intact.</span></div></div>
-            <div class="fork-point"><span class="num">02</span><div><b>Extend the seam</b><span>Freebuff / CoS, Codex, JSONL profiles and honest detection probes.</span></div></div>
+            <div class="fork-point"><span class="num">02</span><div><b>Extend the seam</b><span>Codex, JSONL profiles, Chat On Steroids and honest detection probes.</span></div></div>
             <div class="fork-point"><span class="num">03</span><div><b>Credit the source</b><span>MIT-licensed upstream, independently maintained fork, no affiliation claims.</span></div></div>
           </div>
           <a class="text-link" href="https://github.com/Alot1z/agents-devtools/blob/main/LICENSE">
@@ -840,7 +850,7 @@
       <div class="install-copy reveal">
         <div class="eyebrow"><span class="dot"></span>Take it for a spin</div>
         <h2>Your sessions.<br /><em>Your machine.</em></h2>
-        <p>Build the desktop app from source, or run the standalone UI in Docker. Either way, the only thing it reads is the local harness stores you point it at.</p>
+        <p>Build the desktop app from source, or run the standalone UI in Docker or Kiri. Either way, the only thing it reads is the local harness stores you point it at.</p>
         <div class="install-meta">
           <div><i></i>Node.js 22.13+ · pnpm 10+ for source builds</div>
           <div><i></i>macOS, Linux, Windows and Docker</div>
@@ -862,6 +872,10 @@
           <a class="os-pill" href="https://github.com/Alot1z/agents-devtools#docker--standalone">
             <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0 1 4v8l7 4 7-4V4L8 0Zm0 1.8 4.7 2.7L8 7.2 3.3 4.5 8 1.8ZM2.6 5.8 7 8.3v5.3l-4.4-2.5V5.8Zm6.4 7.8V8.3l4.4-2.5v5.3L9 13.6Z"/></svg>
             Docker
+          </a>
+          <a class="os-pill" href="https://runkiri.com" title="Kiri is the recommended Docker-compatible runtime">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 13V5l5-3 5 3v8"/><path d="M6 13V8h4v5"/></svg>
+            Kiri
           </a>
         </div>
       </div>
@@ -943,9 +957,11 @@
           ['#', 'Opens the desktop app with hot reload.'],
         ],
         docker: [
+          ['#', 'Kiri is the recommended runtime; skip the context line for Docker Desktop/Colima.'],
           ['$', 'git clone https://github.com/Alot1z/agents-devtools.git'],
           ['$', 'cd agents-devtools'],
-          ['$', 'docker compose up'],
+          ['$', 'docker context use kiri'],
+          ['$', 'docker compose up --build'],
           ['#', 'Open http://localhost:3456'],
         ],
         release: [

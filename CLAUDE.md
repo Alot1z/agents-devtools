@@ -1,6 +1,6 @@
 # agents-devtools
 
-Local-first Electron app that visualizes coding-agent session execution across Claude Code, Freebuff / CoS, Codex CLI and JSON/JSONL exports.
+Local-first Electron app that visualizes coding-agent session execution across Claude Code, Codex CLI, JSON/JSONL exports and Chat On Steroids.
 
 ## Tech Stack
 Electron 28.x, React 18.x, TypeScript 5.x, Tailwind CSS 3.x, Zustand 4.x
@@ -33,7 +33,7 @@ Use path aliases for imports:
 ## Data Sources
 ~/.claude/projects/{encoded-path}/*.jsonl - Claude Code session files
 ~/.claude/todos/{sessionId}.json - Todo data
-~/.config/freebuff-desktop/projects/*/desktop-v2.db - Freebuff / CoS threads
+Chat On Steroids desktop store (auto-detected; CHAT_ON_STEROIDS_HOME or Settings override) - threads
 ~/.codex/sessions/**/rollout-*.jsonl - Codex CLI rollouts
 Configured JSON/JSONL folders - Generic profiles or Claude-shaped exports
 

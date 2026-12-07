@@ -146,6 +146,32 @@ afterEach(() => {
 });
 
 describe('FreebuffStore', () => {
+  it('uses CHAT_ON_STEROIDS_HOME before the legacy home variable', () => {
+    const root = buildFixture();
+    const previousBranded = process.env.CHAT_ON_STEROIDS_HOME;
+    const previousLegacy = process.env.FREEBUFF_HOME;
+    process.env.CHAT_ON_STEROIDS_HOME = root;
+    process.env.FREEBUFF_HOME = path.join(os.tmpdir(), 'legacy-freebuff-root');
+
+    try {
+      const store = new FreebuffStore();
+      expect(store.root).toBe(root);
+      expect(store.displayName).toBe('Chat On Steroids');
+      store.dispose();
+    } finally {
+      if (previousBranded === undefined) {
+        delete process.env.CHAT_ON_STEROIDS_HOME;
+      } else {
+        process.env.CHAT_ON_STEROIDS_HOME = previousBranded;
+      }
+      if (previousLegacy === undefined) {
+        delete process.env.FREEBUFF_HOME;
+      } else {
+        process.env.FREEBUFF_HOME = previousLegacy;
+      }
+    }
+  });
+
   it('reports the project from its database directory and row', async () => {
     const root = buildFixture();
     const store = new FreebuffStore({ rootPath: root });

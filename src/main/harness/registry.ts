@@ -1,7 +1,7 @@
 /**
  * HarnessRegistry - Lookup of harness adapters by id, plus registration
- * for future adapters (Codex CLI, Freebuff, DeepSeek Harness) that must
- * NOT require touching Claude code.
+ * for future adapters (Codex CLI, Chat On Steroids, DeepSeek Harness) that
+ * must NOT require touching Claude code.
  *
  * Shape precedent: the multi-source WorktreeSource handling in
  * src/main/types/domain.ts + WorktreeGrouper — a discriminated source
@@ -26,10 +26,12 @@ export class HarnessRegistry {
 
   constructor() {
     // Built-in adapters registered eagerly so the app never boots without one.
+    // The deep readers lead; Chat On Steroids stays registered but last so the
+    // general-purpose sources are the default first view.
     this.register(claudeAdapter);
-    this.register(new FreebuffAdapter());
     this.register(new CodexAdapter());
     this.register(new GenericJsonlAdapter());
+    this.register(new FreebuffAdapter());
   }
 
   /** Registers an adapter. Later registration of the same id replaces the earlier. */
@@ -51,7 +53,7 @@ export class HarnessRegistry {
     return this.adapters.has(id);
   }
 
-  /** All registered adapters, in registration order (Claude first). */
+  /** All registered adapters, in registration order (deep readers first). */
   list(): HarnessAdapter[] {
     return [...this.adapters.values()];
   }
@@ -70,9 +72,9 @@ export class HarnessRegistry {
   reset(): void {
     this.adapters.clear();
     this.register(claudeAdapter);
-    this.register(new FreebuffAdapter());
     this.register(new CodexAdapter());
     this.register(new GenericJsonlAdapter());
+    this.register(new FreebuffAdapter());
   }
 }
 

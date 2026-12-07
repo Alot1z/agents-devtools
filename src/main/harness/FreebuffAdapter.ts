@@ -1,13 +1,14 @@
 /**
- * FreebuffAdapter - Freebuff Desktop / Chat On Steroids (CoS).
+ * Chat On Steroids adapter (internally `freebuff`).
  *
  * Sessions live in one SQLite database per project, not in a JSONL tree, so
  * this adapter exposes a store (FreebuffStore) instead of a file layout. The
  * path members exist only to satisfy the shared adapter contract; no service
  * scans these directories.
  *
- * Root: ~/.config/freebuff-desktop
- *   override: harnesses.roots.freebuff (Settings) or FREEBUFF_HOME
+ * Root: ~/.config/freebuff-desktop (kept for compatibility with existing installs)
+ *   override: harnesses.roots.freebuff (Settings),
+ *             CHAT_ON_STEROIDS_HOME, or the legacy FREEBUFF_HOME
  */
 
 import * as path from 'path';
@@ -32,9 +33,9 @@ const identityEncoding: Encoding = {
 export class FreebuffAdapter implements HarnessAdapter {
   readonly identity: HarnessIdentity = {
     id: 'freebuff',
-    name: 'Freebuff / CoS',
+    name: 'Chat On Steroids',
     source: 'default',
-    detectInfo: '~/.config/freebuff-desktop/projects/*/desktop-v2.db',
+    detectInfo: 'desktop store: projects/*/desktop-v2.db',
   };
 
   discoverRoot(): string {
